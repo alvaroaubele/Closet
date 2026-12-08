@@ -1,7 +1,7 @@
 [
   {
     "id": "tryon-black-beige-chukka",
-    "title": "Signature 360° · Negro + Beige Arena + Chukka Espresso",
+    "title": "Signature 360° · Polera Negra + Chino Beige + Chukka Espresso",
     "garmentIds": ["b1-08", "b1-10", "b2-01"],
     "imagePath": "/images/tryon/chukka-0.jpg",
     "angles": [
@@ -12,33 +12,60 @@
     ],
     "occasion": "Smart-Casual Elevado / Cena / Oficina",
     "season": "Otoño · Invierno · Primavera",
-    "notes": "Tu combinación estrella con tus Botines Chukka Espresso reales (46 EU). Usa el control 360° para revisar caída y proporciones desde todos los ángulos."
+    "notes": "Tu combinación estrella 360° con tus Botines Chukka Espresso reales (46 EU)."
+  },
+  {
+    "id": "tryon-black-slate-nautico",
+    "title": "Smart-Casual · Polera Negra + Chino Verde Pizarra + Náutico Renzo Costa",
+    "garmentIds": ["b1-08", "b1-09", "b2-03"],
+    "imagePath": "/images/tryon/black-slate-nautico.jpg",
+    "occasion": "Smart-Casual Diario / Tarde",
+    "season": "Primavera · Verano · Otoño",
+    "notes": "Tus Náuticos Renzo Costa de gamuza taupe equilibran el chino verde pizarra con la polera negra Uniqlo."
+  },
+  {
+    "id": "tryon-white-beige-nautico",
+    "title": "Verano Limpio · Polera Blanca + Chino Beige Arena + Náutico Renzo Costa",
+    "garmentIds": ["b1-05", "b1-10", "b2-03"],
+    "imagePath": "/images/tryon/white-beige-nautico.jpg",
+    "occasion": "Verano Elegante / Terraza",
+    "season": "Primavera · Verano",
+    "notes": "Paleta luminosa de verano con tus chinos arena y Náuticos Renzo Costa reales."
+  },
+  {
+    "id": "tryon-sage-slate-superstar",
+    "title": "Tonal Urbano · Polera Salvia + Chino Verde Pizarra + Adidas Superstar",
+    "garmentIds": ["b1-04", "b1-09", "b2-05"],
+    "imagePath": "/images/tryon/sage-slate-superstar.jpg",
+    "occasion": "Casual Limpio / Fin de Semana",
+    "season": "Primavera · Verano · Otoño",
+    "notes": "Armonía tonal en verdes con tus Adidas Superstar blancas reales con 3 rayas negras."
+  },
+  {
+    "id": "tryon-white-slate-chukka",
+    "title": "Otoño Minimal · Polera Blanca + Chino Verde Pizarra + Chukka Espresso",
+    "garmentIds": ["b1-05", "b1-09", "b2-01"],
+    "imagePath": "/images/tryon/white-slate-chukka.jpg",
+    "occasion": "Smart-Casual Oficina / Cena",
+    "season": "Otoño · Invierno · Primavera",
+    "notes": "Tus Botines Chukka Espresso elevan la combinación fresca de blanco y verde pizarra."
   },
   {
     "id": "tryon-white-slate",
-    "title": "Limpio Urbano · Blanco + Verde Pizarra + Sneaker",
+    "title": "Limpio Urbano · Polera Blanca + Chino Verde Pizarra + Sneaker Blanca",
     "garmentIds": ["b1-05", "b1-09", "b2-05"],
     "imagePath": "/images/tryon/white-slate.jpg",
     "occasion": "Smart-Casual Diario / Fin de Semana",
     "season": "Todo el año",
-    "notes": "Combinación fresca y sobria; el blanco ilumina el rostro en invierno cuando la piel está más clara."
-  },
-  {
-    "id": "tryon-sage-slate",
-    "title": "Tonal Orgánico · Verde Salvia + Pizarra + Sneaker",
-    "garmentIds": ["b1-04", "b1-09", "b2-05"],
-    "imagePath": "/images/tryon/sage-slate.jpg",
-    "occasion": "Smart-Casual Creativo / Tarde de Verano",
-    "season": "Primavera · Verano",
-    "notes": "Armonía monocromática en gama verde/oliva que alarga visualmente tu estatura de 1.88 m."
+    "notes": "Combinación fresca y sobria; el blanco ilumina el rostro en invierno."
   },
   {
     "id": "tryon-white-beige",
-    "title": "Cápsula Verano · Blanco + Beige Arena + Calzado Claro",
-    "garmentIds": ["b1-05", "b1-10", "b2-03"],
+    "title": "Cápsula Verano · Polera Blanca + Chino Beige Arena + Sneaker Blanca",
+    "garmentIds": ["b1-05", "b1-10", "b2-05"],
     "imagePath": "/images/tryon/white-beige.jpg",
-    "occasion": "Verano Elegante / Terraza / Viaje",
+    "occasion": "Verano Elegante / Viaje",
     "season": "Primavera · Verano",
-    "notes": "Paleta luminosa ideal con piel tostada en verano; funciona excelente con tus Náuticos Renzo Costa o sneaker blanca."
+    "notes": "Paleta luminosa ideal con piel tostada en verano."
   }
 ]

@@ -139,9 +139,12 @@ async function main() {
     });
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash-image",
+      model: "gemini-3.1-flash-image",
       contents: parts,
-      config: { responseModalities: ["IMAGE"] },
+      config: {
+        responseModalities: ["IMAGE"],
+        imageConfig: { aspectRatio: "3:4" },
+      },
     });
 
     const imgPart = response.candidates?.[0]?.content?.parts?.find(

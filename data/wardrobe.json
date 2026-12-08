@@ -1,11 +1,551 @@
 {
   "meta": {
-    "batchCount": 2,
+    "batchCount": 3,
     "isSampleData": false,
     "lastUpdated": "2026-12-08",
-    "note": "Tanda 1 (12 prendas + foto modelo) + Tanda 2 (7 pares de calzado 46 EU) importadas desde Google Fotos."
+    "note": "Tandas 1, 2 y 3 catalogadas (38 prendas reales totales)."
   },
   "garments": [
+    {
+      "id": "b3-01",
+      "name": "Pack 10 Pares Calcetines Neutros",
+      "category": "accessory",
+      "subcategory": "underwear",
+      "primaryColor": "Neutros Variados",
+      "colorHex": "#6E6A63",
+      "colorFamily": "neutral",
+      "pattern": "solid",
+      "fabric": "Algodón",
+      "fit": "regular",
+      "size": "46 EU",
+      "formality": 2,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "condition": "good",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-01.jpg",
+      "styleTags": [
+        "smart-casual-minimal"
+      ],
+      "notes": "Base completa de calcetines neutros (topo, negro, verde, marino, crema y arena)."
+    },
+    {
+      "id": "b3-02",
+      "name": "Pantalón Lino con Cordón Verde Salvia",
+      "category": "bottom",
+      "subcategory": "linen-trousers",
+      "primaryColor": "Verde Salvia",
+      "colorHex": "#B6B9A6",
+      "colorFamily": "earth",
+      "pattern": "textured",
+      "fabric": "Lino / Algodón",
+      "fit": "relaxed",
+      "size": "US 36 / F46",
+      "formality": 3,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "excellent",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-02.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary"
+      ],
+      "notes": "Cintura con cordón ajustable: acompaña perfectamente tu bajada 97 → 85 kg. Ideal con Náuticos Renzo Costa y polera blanca."
+    },
+    {
+      "id": "b3-03",
+      "name": "Polera Cuello Redondo Salmón Empolvado",
+      "category": "top",
+      "subcategory": "t-shirt",
+      "primaryColor": "Salmón Empolvado",
+      "colorHex": "#D69A88",
+      "colorFamily": "warm",
+      "pattern": "solid",
+      "fabric": "Algodón",
+      "fit": "regular",
+      "size": "L",
+      "formality": 2,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "good",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-03.jpg",
+      "styleTags": [
+        "urban-contemporary",
+        "smart-casual-minimal"
+      ],
+      "notes": "Tono cálido suave que destaca con piel tostada de verano junto a chinos marino o beige."
+    },
+    {
+      "id": "b3-04",
+      "name": "Chino Gris Carbón (Dockers)",
+      "category": "bottom",
+      "subcategory": "chinos",
+      "brand": "Dockers",
+      "primaryColor": "Gris Carbón",
+      "colorHex": "#3E4144",
+      "colorFamily": "dark_neutral",
+      "pattern": "solid",
+      "fabric": "Sarga de algodón",
+      "fit": "regular",
+      "size": "US 36 / F46",
+      "formality": 4,
+      "seasons": [
+        "spring",
+        "autumn",
+        "winter"
+      ],
+      "condition": "excellent",
+      "status": "active",
+      "weightSensitive": true,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-04.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "modern-tailoring"
+      ],
+      "notes": "Pilar oscuro versátil que faltaba en tu armario; combina top con camisa blanca, polera negra y botines Chukka o Derby."
+    },
+    {
+      "id": "b3-05",
+      "name": "Pantalón Casual Lino Salvia (2da Unidad)",
+      "category": "bottom",
+      "subcategory": "linen-trousers",
+      "primaryColor": "Verde Salvia",
+      "colorHex": "#A8AE9A",
+      "colorFamily": "earth",
+      "pattern": "textured",
+      "fabric": "Lino",
+      "fit": "relaxed",
+      "size": "US 36 / F46",
+      "formality": 3,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "good",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-05.jpg",
+      "styleTags": [
+        "smart-casual-minimal"
+      ],
+      "notes": "Pantalón ligero de lino / cordón en gama salvia."
+    },
+    {
+      "id": "b3-06",
+      "name": "Pantalón Cinco Bolsillos Azul Marino",
+      "category": "bottom",
+      "subcategory": "trousers",
+      "primaryColor": "Azul Marino",
+      "colorHex": "#1E2A3A",
+      "colorFamily": "dark_neutral",
+      "pattern": "solid",
+      "fabric": "Algodón sarga",
+      "fit": "regular",
+      "size": "US 36 / F46",
+      "formality": 3,
+      "seasons": [
+        "spring",
+        "autumn",
+        "winter"
+      ],
+      "condition": "good",
+      "status": "active",
+      "weightSensitive": true,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-06.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "modern-tailoring",
+        "urban-contemporary"
+      ],
+      "notes": "Base azul marino clave: sube drásticamente tus combinaciones con Derby Cognac, Chukka Espresso y camisa blanca."
+    },
+    {
+      "id": "b3-07",
+      "name": "Polera Rayas Salvia y Crudo (Polo Ralph Lauren)",
+      "category": "top",
+      "subcategory": "t-shirt",
+      "brand": "Polo Ralph Lauren",
+      "primaryColor": "Salvia / Crudo",
+      "colorHex": "#9FA896",
+      "colorFamily": "earth",
+      "pattern": "striped",
+      "fabric": "Algodón pima",
+      "fit": "regular",
+      "size": "L",
+      "formality": 2,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "condition": "excellent",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-07.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary"
+      ],
+      "notes": "Rayas sobrias de buen gusto; combina impecable con chino azul marino o beige arena y Náuticos Renzo Costa."
+    },
+    {
+      "id": "b3-08",
+      "name": "Polo Blanco Punto Texturizado",
+      "category": "top",
+      "subcategory": "polo",
+      "primaryColor": "Blanco Crudo",
+      "colorHex": "#EFECE4",
+      "colorFamily": "neutral",
+      "pattern": "textured",
+      "fabric": "Punto texturizado",
+      "fit": "regular",
+      "size": "L",
+      "formality": 3,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "condition": "excellent",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-08.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "modern-tailoring"
+      ],
+      "notes": "Pieza estrella Smart-casual sin logos: eleva cualquier chino y tus Náuticos o Botines Chukka."
+    },
+    {
+      "id": "b3-09",
+      "name": "Polera Básica Durazno Pálido",
+      "category": "top",
+      "subcategory": "t-shirt",
+      "primaryColor": "Durazno Pálido",
+      "colorHex": "#E6C8B4",
+      "colorFamily": "warm",
+      "pattern": "solid",
+      "fabric": "Algodón",
+      "fit": "regular",
+      "size": "L",
+      "formality": 2,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "good",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-09.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary"
+      ],
+      "notes": "Neutro cálido ideal para verano con pantalón azul marino o verde pizarra."
+    },
+    {
+      "id": "b3-10",
+      "name": "Polera Rayas Crema (Polo Ralph Lauren)",
+      "category": "top",
+      "subcategory": "t-shirt",
+      "brand": "Polo Ralph Lauren",
+      "primaryColor": "Blanco Crema",
+      "colorHex": "#ECE7DC",
+      "colorFamily": "neutral",
+      "pattern": "striped",
+      "fabric": "Algodón",
+      "fit": "regular",
+      "size": "L",
+      "formality": 2,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "good",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-10.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary"
+      ],
+      "notes": "Muy combinable con chino marino y gris carbón."
+    },
+    {
+      "id": "b3-11",
+      "name": "Chino Azul Marino Lavado",
+      "category": "bottom",
+      "subcategory": "chinos",
+      "primaryColor": "Azul Marino",
+      "colorHex": "#243044",
+      "colorFamily": "dark_neutral",
+      "pattern": "solid",
+      "fabric": "Sarga de algodón",
+      "fit": "regular",
+      "size": "US 36 / F46",
+      "formality": 3,
+      "seasons": [
+        "spring",
+        "autumn",
+        "winter"
+      ],
+      "condition": "good",
+      "status": "active",
+      "weightSensitive": true,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-11.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary"
+      ],
+      "notes": "Chino marino clásico; vigilar ajuste al acercarte a 85 kg."
+    },
+    {
+      "id": "b3-12",
+      "name": "Polera Negra GAP 'Challenge Accepted'",
+      "category": "top",
+      "subcategory": "t-shirt",
+      "brand": "GAP",
+      "primaryColor": "Negro",
+      "colorHex": "#1D1E20",
+      "colorFamily": "dark_neutral",
+      "pattern": "graphic",
+      "fabric": "Algodón",
+      "fit": "regular",
+      "size": "L",
+      "formality": 1,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "fair",
+      "status": "consider_remove",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-12.jpg",
+      "styleTags": [
+        "functional-layering"
+      ],
+      "notes": "Parche de texto en manga; redundante frente a tu Uniqlo negra lisa. Dejar para casa/gimnasio."
+    },
+    {
+      "id": "b3-13",
+      "name": "Polera Negra Logo 'we'",
+      "category": "top",
+      "subcategory": "t-shirt",
+      "primaryColor": "Negro",
+      "colorHex": "#1A1B1D",
+      "colorFamily": "dark_neutral",
+      "pattern": "graphic",
+      "fabric": "Algodón",
+      "fit": "regular",
+      "size": "L",
+      "formality": 1,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "fair",
+      "status": "consider_remove",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-13.jpg",
+      "styleTags": [
+        "functional-layering"
+      ],
+      "notes": "Logo grande frontal promocional: separar del armario cápsula Smart-casual."
+    },
+    {
+      "id": "b3-14",
+      "name": "Polo Crema Textura Acanalada",
+      "category": "top",
+      "subcategory": "polo",
+      "primaryColor": "Crema / Marfil",
+      "colorHex": "#F0E9D8",
+      "colorFamily": "neutral",
+      "pattern": "textured",
+      "fabric": "Algodón acanalado",
+      "fit": "regular",
+      "size": "L",
+      "formality": 3,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "condition": "excellent",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-14.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "modern-tailoring"
+      ],
+      "notes": "Excelente textura resort/smart-casual; sin logos, máxima sinergia con tus chinos marino, gris carbón y verde pizarra."
+    },
+    {
+      "id": "b3-15",
+      "name": "Polera Técnica Azul Petróleo 'IMD'",
+      "category": "top",
+      "subcategory": "sport-tee",
+      "primaryColor": "Azul Petróleo",
+      "colorHex": "#2E5366",
+      "colorFamily": "cool",
+      "pattern": "graphic",
+      "fabric": "Poliéster técnico",
+      "fit": "regular",
+      "size": "L",
+      "formality": 1,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "good",
+      "status": "consider_remove",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-15.jpg",
+      "styleTags": [
+        "functional-layering"
+      ],
+      "notes": "Prenda deportiva/corporativa IMD: mantener separada para entrenamiento."
+    },
+    {
+      "id": "b3-16",
+      "name": "Camisa Blanca Manga Corta (Polo Ralph Lauren)",
+      "category": "top",
+      "subcategory": "shirt",
+      "brand": "Polo Ralph Lauren",
+      "primaryColor": "Blanco",
+      "colorHex": "#F4F2EC",
+      "colorFamily": "neutral",
+      "pattern": "solid",
+      "fabric": "Algodón Oxford",
+      "fit": "regular",
+      "size": "L",
+      "formality": 4,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "excellent",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-16.jpg",
+      "styleTags": [
+        "smart-casual-minimal",
+        "modern-tailoring"
+      ],
+      "notes": "Pilar smart-casual de verano: planchada/vaporizada funciona impecable con chinos marino, arena y Náuticos o Derby."
+    },
+    {
+      "id": "b3-17",
+      "name": "Camisa Estampado Botánico (Ferouch Jeans)",
+      "category": "top",
+      "subcategory": "shirt",
+      "brand": "Ferouch Jeans",
+      "primaryColor": "Crudo / Botánico",
+      "colorHex": "#D8CEBC",
+      "colorFamily": "earth",
+      "pattern": "graphic",
+      "fabric": "Algodón ligero",
+      "fit": "regular",
+      "size": "L",
+      "formality": 2,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "condition": "good",
+      "status": "consider_remove",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-17.jpg",
+      "styleTags": [
+        "urban-contemporary"
+      ],
+      "notes": "Estampado llamativo de vacaciones/playa; baja combinabilidad dentro del perfil minimalista (reservar solo para ocasiones resort)."
+    },
+    {
+      "id": "b3-18",
+      "name": "Camiseta Sin Mangas Rib Piedra",
+      "category": "top",
+      "subcategory": "tank-top",
+      "primaryColor": "Piedra Jaspeado",
+      "colorHex": "#C8C4B8",
+      "colorFamily": "neutral",
+      "pattern": "textured",
+      "fabric": "Algodón acanalado",
+      "fit": "regular",
+      "size": "L",
+      "formality": 1,
+      "seasons": [
+        "summer"
+      ],
+      "condition": "good",
+      "status": "consider_remove",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-18.jpg",
+      "styleTags": [
+        "functional-layering"
+      ],
+      "notes": "Prenda de casa, playa o primera capa interior."
+    },
+    {
+      "id": "b3-19",
+      "name": "Polerón con Cierre Gris Jaspeado",
+      "category": "outerwear",
+      "subcategory": "hoodie",
+      "primaryColor": "Gris Jaspeado",
+      "colorHex": "#A5A7AA",
+      "colorFamily": "neutral",
+      "pattern": "solid",
+      "fabric": "Felpa de algodón",
+      "fit": "regular",
+      "size": "L",
+      "formality": 1,
+      "seasons": [
+        "spring",
+        "autumn",
+        "winter"
+      ],
+      "condition": "good",
+      "status": "active",
+      "weightSensitive": false,
+      "batch": "batch-03",
+      "imageUrl": "/catalog/b3-19.jpg",
+      "styleTags": [
+        "urban-contemporary",
+        "functional-layering"
+      ],
+      "notes": "Primera capa exterior en tu catálogo (casual/viaje). Para elevar a Smart-casual sigue faltando una sobrecamisa o chaqueta limpia."
+    },
     {
       "id": "b2-01",
       "name": "Botín Chukka Cuero Mate Espresso",

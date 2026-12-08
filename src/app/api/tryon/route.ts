@@ -81,10 +81,11 @@ export async function POST(request: NextRequest) {
 
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash-image",
+      model: "gemini-3.1-flash-image",
       contents: parts,
       config: {
         responseModalities: ["IMAGE"],
+        imageConfig: { aspectRatio: "3:4" },
       },
     });
 
