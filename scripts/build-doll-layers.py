@@ -136,12 +136,24 @@ def build_top_layer(im: Image.Image, out_png: str, is_hoodie: bool = False):
                     break
         hem_y[x] = cut
 
-    smooth = list(hem_y)
+    # Clamp stray hip-edge notches against the garment's true center hem median
+    mid_vals = sorted(hem_y[int(W * 0.43) : int(W * 0.57)])
+    center_hem = mid_vals[len(mid_vals) // 2]
+    max_up = 20 if not is_hoodie else 8
+    max_down = 6
+    clamped = [
+        max(center_hem - max_up, min(center_hem + max_down, hem_y[x]))
+        if x_left <= x < x_right
+        else center_hem - 4
+        for x in range(W)
+    ]
+
+    smooth = list(clamped)
     for x in range(x_left, x_right):
-        vals = sorted(hem_y[max(x_left, min(x_right - 1, x + dx))] for dx in range(-6, 7))
+        vals = sorted(clamped[max(x_left, min(x_right - 1, x + dx))] for dx in range(-10, 11))
         smooth[x] = vals[len(vals) // 2]
 
-    outer_cut = int(H * (0.505 if is_hoodie else 0.480))
+    outer_cut = center_hem - 6
     for x in range(W):
         cut = smooth[x] if x_left <= x < x_right else outer_cut
         for y in range(y_start, H):
@@ -154,7 +166,12 @@ def build_top_layer(im: Image.Image, out_png: str, is_hoodie: bool = False):
 
     alpha = alpha.filter(ImageFilter.GaussianBlur(0.8))
     rgba.putalpha(alpha)
-    rgba.save(out_png, "PNG", optimize=True)
+    px2 = rgba.load()
+    for y in range(H):
+        for x in range(W):
+            if px2[x, y][3] == 0:
+                px2[x, y] = (0, 0, 0, 0)
+    rgba.save(out_png, "WEBP", quality=84, method=4)
 
 
 def build_shoe_layer(im: Image.Image, out_png: str):
@@ -174,7 +191,12 @@ def build_shoe_layer(im: Image.Image, out_png: str):
             for x in range(W):
                 apx[x, y] = a
     rgba.putalpha(alpha)
-    rgba.save(out_png, "PNG", optimize=True)
+    px2 = rgba.load()
+    for y in range(H):
+        for x in range(W):
+            if px2[x, y][3] == 0:
+                px2[x, y] = (0, 0, 0, 0)
+    rgba.save(out_png, "WEBP", quality=84, method=4)
 
 
 def main():
@@ -192,10 +214,10 @@ def main():
             print(f"  ! Missing top source for {gid}: {src}")
             continue
         aligned = load_aligned(src, ref_face)
-        out = os.path.join(DOLL_DIR, "top", f"{gid}.png")
+        out = os.path.join(DOLL_DIR, "top", f"{gid}.webp")
         build_top_layer(aligned, out, is_hoodie=(gid == "b3-19"))
-        manifest["top"][gid] = f"/images/doll/top/{gid}.png"
-        print(f"✓ top/{gid}.png ({os.path.getsize(out)//1024} KB)")
+        manifest["top"][gid] = f"/images/doll/top/{gid}.webp"
+        print(f"✓ top/{gid}.webp ({os.path.getsize(out)//1024} KB)")
 
     for gid, src in BOTTOM_SOURCES.items():
         if not os.path.exists(src):
@@ -212,10 +234,10 @@ def main():
             print(f"  ! Missing shoe source for {gid}: {src}")
             continue
         aligned = load_aligned(src, ref_face)
-        out = os.path.join(DOLL_DIR, "shoe", f"{gid}.png")
+        out = os.path.join(DOLL_DIR, "shoe", f"{gid}.webp")
         build_shoe_layer(aligned, out)
-        manifest["shoe"][gid] = f"/images/doll/shoe/{gid}.png"
-        print(f"✓ shoe/{gid}.png ({os.path.getsize(out)//1024} KB)")
+        manifest["shoe"][gid] = f"/images/doll/shoe/{gid}.webp"
+        print(f"✓ shoe/{gid}.webp ({os.path.getsize(out)//1024} KB)")
 
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
