@@ -24,7 +24,7 @@ import type {
   WardrobeFile,
 } from "@/lib/schema";
 import type { AuditReport } from "@/lib/compatibility";
-import type { DriveConfig } from "@/lib/storage";
+import type { DriveConfig, TryOnLook } from "@/lib/storage";
 import { CompatibilityGraph } from "./CompatibilityGraph";
 import { ShoppingCriticPanel } from "./ShoppingCriticPanel";
 import { TryOnPanel } from "./TryOnPanel";
@@ -35,6 +35,7 @@ export interface AppStatePayload {
   style: StyleProfile;
   body: BodyProfile;
   drive: DriveConfig;
+  tryOnLooks: TryOnLook[];
   graph: PairConnection[];
   outfits: OutfitCombination[];
   audit: AuditReport;
@@ -561,6 +562,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
             garments={state.wardrobe.garments}
             style={state.style}
             body={state.body}
+            onSavedWishlist={refreshState}
           />
         )}
 
@@ -570,6 +572,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
             body={state.body}
             garments={state.wardrobe.garments}
             outfits={state.outfits}
+            tryOnLooks={state.tryOnLooks}
             onBodySaved={refreshState}
           />
         )}

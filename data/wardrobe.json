@@ -20,13 +20,22 @@
       "fit": "regular",
       "size": "L",
       "formality": 2,
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "condition": "good",
       "status": "active",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-05.jpg",
-      "styleTags": ["smart-casual-minimal", "urban-contemporary", "functional-layering"],
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary",
+        "functional-layering"
+      ],
       "notes": "Pilar esencial del armario cápsula. Combina con ambos chinos y funciona como primera capa."
     },
     {
@@ -43,13 +52,22 @@
       "fit": "regular",
       "size": "L",
       "formality": 2,
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "condition": "good",
       "status": "active",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-08.jpg",
-      "styleTags": ["smart-casual-minimal", "urban-contemporary", "functional-layering"],
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary",
+        "functional-layering"
+      ],
       "notes": "Pilar versátil de alto contraste con tu pelo negro; combinación top con el chino beige arena."
     },
     {
@@ -66,13 +84,20 @@
       "fit": "regular",
       "size": "L",
       "formality": 2,
-      "seasons": ["spring", "summer", "autumn"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
       "condition": "good",
       "status": "active",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-04.jpg",
-      "styleTags": ["smart-casual-minimal", "urban-contemporary"],
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary"
+      ],
       "notes": "Tono orgánico limpio sin logos; favorece mucho en verano con piel tostada."
     },
     {
@@ -89,13 +114,20 @@
       "fit": "regular",
       "size": "L",
       "formality": 2,
-      "seasons": ["spring", "summer", "autumn"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
       "condition": "good",
       "status": "active",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-06.jpg",
-      "styleTags": ["smart-casual-minimal", "urban-contemporary"],
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary"
+      ],
       "notes": "Rotación diaria blanca; cuello ligeramente más relajado que la Uniqlo."
     },
     {
@@ -111,13 +143,21 @@
       "fit": "regular",
       "size": "US 36 / F46",
       "formality": 3,
-      "seasons": ["spring", "summer", "autumn"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
       "condition": "good",
       "status": "active",
       "weightSensitive": true,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-10.jpg",
-      "styleTags": ["smart-casual-minimal", "modern-tailoring", "urban-contemporary"],
+      "styleTags": [
+        "smart-casual-minimal",
+        "modern-tailoring",
+        "urban-contemporary"
+      ],
       "notes": "Pilar smart-casual. Sensible a la transición 97 → 85 kg; evaluar entalle o reemplazo al estabilizar peso."
     },
     {
@@ -133,13 +173,21 @@
       "fit": "slim",
       "size": "US 36 / F46",
       "formality": 3,
-      "seasons": ["spring", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "autumn",
+        "winter"
+      ],
       "condition": "good",
       "status": "active",
       "weightSensitive": true,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-09.jpg",
-      "styleTags": ["smart-casual-minimal", "urban-contemporary", "functional-layering"],
+      "styleTags": [
+        "smart-casual-minimal",
+        "urban-contemporary",
+        "functional-layering"
+      ],
       "notes": "Tono frío-orgánico muy combinable con blanco, negro y salvia. Sensible a la transición 97 → 85 kg."
     },
     {
@@ -155,13 +203,18 @@
       "fit": "regular",
       "size": "L",
       "formality": 2,
-      "seasons": ["spring", "summer"],
+      "seasons": [
+        "spring",
+        "summer"
+      ],
       "condition": "good",
       "status": "consider_remove",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-02.jpg",
-      "styleTags": ["urban-contemporary"],
+      "styleTags": [
+        "urban-contemporary"
+      ],
       "notes": "Logo corporativo visible en pecho y mangas; reservar solo para eventos de empresa o reemplazar por polo liso."
     },
     {
@@ -178,13 +231,18 @@
       "fit": "regular",
       "size": "L",
       "formality": 1,
-      "seasons": ["spring", "summer"],
+      "seasons": [
+        "spring",
+        "summer"
+      ],
       "condition": "fair",
       "status": "consider_remove",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-01.jpg",
-      "styleTags": ["functional-layering"],
+      "styleTags": [
+        "functional-layering"
+      ],
       "notes": "Prenda corporativa/promocional: mover a ropa de casa o gimnasio fuera del armario de calle."
     },
     {
@@ -200,13 +258,18 @@
       "fit": "regular",
       "size": "L",
       "formality": 1,
-      "seasons": ["spring", "summer"],
+      "seasons": [
+        "spring",
+        "summer"
+      ],
       "condition": "fair",
       "status": "consider_remove",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-07.jpg",
-      "styleTags": ["functional-layering"],
+      "styleTags": [
+        "functional-layering"
+      ],
       "notes": "Texto promocional frontal grande: no alinea con Smart-casual minimalista. Dejar solo para casa/deporte o donar."
     },
     {
@@ -222,13 +285,19 @@
       "fit": "regular",
       "size": "L",
       "formality": 1,
-      "seasons": ["spring", "summer", "autumn"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
       "condition": "excellent",
       "status": "consider_remove",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-03.jpg",
-      "styleTags": ["functional-layering"],
+      "styleTags": [
+        "functional-layering"
+      ],
       "notes": "Estrictamente deportiva (running/entrenamiento). Mantener separada del cápsula Smart-casual."
     },
     {
@@ -245,13 +314,20 @@
       "fit": "regular",
       "size": "L/G",
       "formality": 1,
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "condition": "good",
       "status": "active",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-11.jpg",
-      "styleTags": ["smart-casual-minimal"],
+      "styleTags": [
+        "smart-casual-minimal"
+      ],
       "notes": "Inventario base de ropa interior (4 unidades)."
     },
     {
@@ -268,13 +344,20 @@
       "fit": "regular",
       "size": "L/G",
       "formality": 1,
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "condition": "good",
       "status": "active",
       "weightSensitive": false,
       "batch": "batch-01",
       "imageUrl": "/catalog/b1-12.jpg",
-      "styleTags": ["smart-casual-minimal"],
+      "styleTags": [
+        "smart-casual-minimal"
+      ],
       "notes": "Inventario base de ropa interior (4 unidades · 8 boxers totales en tanda 1)."
     }
   ]

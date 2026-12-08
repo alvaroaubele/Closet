@@ -1,0 +1,38 @@
+[
+  {
+    "id": "tryon-black-beige",
+    "title": "Contraste Minimal · Negro + Beige Arena",
+    "garmentIds": ["b1-08", "b1-10"],
+    "imagePath": "/images/tryon/black-beige.jpg",
+    "occasion": "Smart-Casual Diario / Cena Informal",
+    "season": "Primavera · Verano · Otoño",
+    "notes": "El negro profundo enmarca el rostro y estiliza el torso; el chino arena equilibra con calidez."
+  },
+  {
+    "id": "tryon-white-slate",
+    "title": "Limpio Urbano · Blanco + Verde Pizarra",
+    "garmentIds": ["b1-05", "b1-09"],
+    "imagePath": "/images/tryon/white-slate.jpg",
+    "occasion": "Smart-Casual Oficina Relajada / Fin de Semana",
+    "season": "Todo el año (ideal con sobrecamisa en invierno)",
+    "notes": "Combinación fresca y sobria; el blanco ilumina el rostro en invierno cuando la piel está más clara."
+  },
+  {
+    "id": "tryon-sage-slate",
+    "title": "Tonal Orgánico · Verde Salvia + Pizarra",
+    "garmentIds": ["b1-04", "b1-09"],
+    "imagePath": "/images/tryon/sage-slate.jpg",
+    "occasion": "Smart-Casual Creativo / Tarde de Verano",
+    "season": "Primavera · Verano",
+    "notes": "Armonía monocromática en gama verde/oliva que alarga visualmente tu estatura de 1.88 m."
+  },
+  {
+    "id": "tryon-white-beige",
+    "title": "Cápsula Verano · Blanco + Beige Arena",
+    "garmentIds": ["b1-05", "b1-10"],
+    "imagePath": "/images/tryon/white-beige.jpg",
+    "occasion": "Verano Elegante / Terraza / Viaje",
+    "season": "Primavera · Verano",
+    "notes": "Paleta luminosa ideal con piel tostada en verano; pide zapatilla minimalista blanca o mocasín gamuza."
+  }
+]

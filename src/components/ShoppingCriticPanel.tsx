@@ -15,6 +15,7 @@ interface ShoppingCriticPanelProps {
   garments: Garment[];
   style: StyleProfile;
   body: BodyProfile;
+  onSavedWishlist: () => Promise<void>;
 }
 
 const QUICK_EXAMPLES: { label: string; data: ShoppingCandidateInput }[] = [
@@ -75,15 +76,19 @@ export function ShoppingCriticPanel({
   garments,
   style,
   body,
+  onSavedWishlist,
 }: ShoppingCriticPanelProps) {
   const [form, setForm] = useState<ShoppingCandidateInput>(QUICK_EXAMPLES[0].data);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [savingWishlist, setSavingWishlist] = useState(false);
+  const [wishlistSaved, setWishlistSaved] = useState(false);
   const [result, setResult] = useState<CritiqueResult | null>(null);
 
   async function handleEvaluate(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
+    setWishlistSaved(false);
     try {
       const res = await fetch("/api/critic", {
         method: "POST",
@@ -99,6 +104,45 @@ export function ShoppingCriticPanel({
       setResult(evaluateCandidateLocally(form, garments, style, body));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleSaveToWishlist() {
+    setSavingWishlist(true);
+    try {
+      await fetch("/api/wardrobe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          category: form.category,
+          subcategory: form.subcategory || form.category,
+          primaryColor: form.primaryColor,
+          colorHex: form.colorHex,
+          colorFamily: form.colorFamily,
+          pattern: form.pattern,
+          fabric: form.fabric || "Por confirmar",
+          fit: form.fit,
+          size:
+            form.category === "footwear"
+              ? `${body.sizes.shoesEu} EU`
+              : form.category === "bottom"
+              ? `US ${body.sizes.pantsUs}`
+              : body.sizes.tops,
+          formality: form.formality,
+          seasons: form.seasons,
+          condition: "excellent",
+          status: "wishlist",
+          weightSensitive: form.category === "bottom",
+          batch: "wishlist",
+          styleTags: [style.activePresetId],
+          notes: `Candidata evaluada (${result?.synergyScore ?? 0}% sinergia · ${result?.verdict ?? "evaluar"}). ${form.notes ?? ""}`,
+        }),
+      });
+      setWishlistSaved(true);
+      await onSavedWishlist();
+    } finally {
+      setSavingWishlist(false);
     }
   }
 
@@ -433,6 +477,26 @@ export function ShoppingCriticPanel({
                 </div>
               </div>
             )}
+
+            <div className="pt-4 border-t border-[#E1DBD1] flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#6D675F]">
+                {wishlistSaved
+                  ? "Guardada en tu Wishlist dentro del Inventario."
+                  : "¿Quieres guardarla como candidata para seguimiento?"}
+              </p>
+              <button
+                type="button"
+                onClick={handleSaveToWishlist}
+                disabled={savingWishlist || wishlistSaved}
+                className="px-4 py-2 bg-[#181614] hover:bg-[#2F2C28] text-[#F7F4EE] text-xs font-medium rounded-sm transition-colors disabled:opacity-50"
+              >
+                {wishlistSaved
+                  ? "Guardada en Wishlist ✓"
+                  : savingWishlist
+                  ? "Guardando…"
+                  : "Guardar en Wishlist"}
+              </button>
+            </div>
           </div>
         )}
       </div>

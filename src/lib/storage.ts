@@ -83,3 +83,22 @@ export interface DriveConfig {
 export async function getDriveConfig(): Promise<DriveConfig> {
   return readJson<DriveConfig>("drive-config.json");
 }
+
+export interface TryOnLook {
+  id: string;
+  title: string;
+  garmentIds: string[];
+  imagePath: string;
+  occasion: string;
+  season: string;
+  notes: string;
+}
+
+export async function getTryOnLooks(): Promise<TryOnLook[]> {
+  try {
+    return await readJson<TryOnLook[]>("tryon-looks.json");
+  } catch {
+    return [];
+  }
+}
+

@@ -8,16 +8,18 @@ import {
   getBodyProfile,
   getDriveConfig,
   getStyleProfile,
+  getTryOnLooks,
   getWardrobe,
 } from "@/lib/storage";
 
 export async function GET() {
   try {
-    const [wardrobe, style, body, drive] = await Promise.all([
+    const [wardrobe, style, body, drive, tryOnLooks] = await Promise.all([
       getWardrobe(),
       getStyleProfile(),
       getBodyProfile(),
       getDriveConfig(),
+      getTryOnLooks(),
     ]);
 
     const graph = buildCompatibilityGraph(wardrobe.garments, style);
@@ -29,6 +31,7 @@ export async function GET() {
       style,
       body,
       drive,
+      tryOnLooks,
       graph,
       outfits,
       audit,
