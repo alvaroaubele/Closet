@@ -354,12 +354,13 @@ export function TryOnPanel({
               </button>
             </div>
 
-            {/* Lens A: Paper-Doll O(N) Studio (Frozen Face + Z-Order Garment Layers) */}
+            {/* Lens A: Verified Studio Photos or Real Garment Composition */}
             {viewerLens === "3d" && (
               <PaperDollStudio
                 top={pickedTop}
                 bottom={pickedBottom}
                 shoe={pickedShoe}
+                tryOnLooks={tryOnLooks}
                 heightCm={body.heightCm}
                 weightKg={currentWeight}
               />
