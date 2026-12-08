@@ -73,7 +73,8 @@ async function main() {
     ...Object.values(dollLayers.shoe),
   ];
   for (const url of allLayerUrls) {
-    await fs.access(path.join(process.cwd(), "public", url.replace(/^\//, "")));
+    const cleanPath = url.split("?")[0].replace(/^\//, "");
+    await fs.access(path.join(process.cwd(), "public", cleanPath));
   }
   console.log(`   ✓ ${wardrobe.garments.length} prendas · ${graph.length} vínculos · ${outfits.length} outfits · ${tryOnLooks.length} renders · ${allLayerUrls.length} capas O(N) OK`);
 

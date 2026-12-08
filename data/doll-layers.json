@@ -1,46 +1,46 @@
 {
   "top": {
-    "b1-08": "/images/doll/top/b1-08.webp",
-    "b1-05": "/images/doll/top/b1-05.webp",
-    "b1-06": "/images/doll/top/b1-06.webp",
-    "b1-04": "/images/doll/top/b1-04.webp",
-    "b3-03": "/images/doll/top/b3-03.webp",
-    "b3-07": "/images/doll/top/b3-07.webp",
-    "b3-08": "/images/doll/top/b3-08.webp",
-    "b3-09": "/images/doll/top/b3-09.webp",
-    "b3-10": "/images/doll/top/b3-10.webp",
-    "b3-14": "/images/doll/top/b3-14.webp",
-    "b3-16": "/images/doll/top/b3-16.webp",
-    "b1-01": "/images/doll/top/b1-01.webp",
-    "b1-02": "/images/doll/top/b1-02.webp",
-    "b1-03": "/images/doll/top/b1-03.webp",
-    "b1-07": "/images/doll/top/b1-07.webp",
-    "b3-12": "/images/doll/top/b3-12.webp",
-    "b3-13": "/images/doll/top/b3-13.webp",
-    "b3-15": "/images/doll/top/b3-15.webp",
-    "b3-17": "/images/doll/top/b3-17.webp",
-    "b3-18": "/images/doll/top/b3-18.webp"
+    "b1-08": "/images/doll/top/b1-08.webp?v=a62dded8",
+    "b1-05": "/images/doll/top/b1-05.webp?v=c230e12b",
+    "b1-06": "/images/doll/top/b1-06.webp?v=50db75db",
+    "b1-04": "/images/doll/top/b1-04.webp?v=ba7900ef",
+    "b3-03": "/images/doll/top/b3-03.webp?v=e2cadef5",
+    "b3-07": "/images/doll/top/b3-07.webp?v=cc49d98d",
+    "b3-08": "/images/doll/top/b3-08.webp?v=b661b509",
+    "b3-09": "/images/doll/top/b3-09.webp?v=a5b46d8a",
+    "b3-10": "/images/doll/top/b3-10.webp?v=e2ebe5df",
+    "b3-14": "/images/doll/top/b3-14.webp?v=3d51b717",
+    "b3-16": "/images/doll/top/b3-16.webp?v=7b0038f9",
+    "b1-01": "/images/doll/top/b1-01.webp?v=c541b4e5",
+    "b1-02": "/images/doll/top/b1-02.webp?v=cb454ca0",
+    "b1-03": "/images/doll/top/b1-03.webp?v=fe15f550",
+    "b1-07": "/images/doll/top/b1-07.webp?v=d756ac69",
+    "b3-12": "/images/doll/top/b3-12.webp?v=afa5f63f",
+    "b3-13": "/images/doll/top/b3-13.webp?v=ff021739",
+    "b3-15": "/images/doll/top/b3-15.webp?v=b3191a1c",
+    "b3-17": "/images/doll/top/b3-17.webp?v=06e57208",
+    "b3-18": "/images/doll/top/b3-18.webp?v=e6153e59"
   },
   "mid": {
-    "b3-19": "/images/doll/mid/b3-19.webp"
+    "b3-19": "/images/doll/mid/b3-19.webp?v=eb74e1a3"
   },
   "outer": {},
   "bottom": {
-    "b1-10": "/images/doll/bottom/b1-10.webp",
-    "b1-09": "/images/doll/bottom/b1-09.webp",
-    "b3-02": "/images/doll/bottom/b3-02.webp",
-    "b3-05": "/images/doll/bottom/b3-05.webp",
-    "b3-04": "/images/doll/bottom/b3-04.webp",
-    "b3-06": "/images/doll/bottom/b3-06.webp",
-    "b3-11": "/images/doll/bottom/b3-11.webp"
+    "b1-10": "/images/doll/bottom/b1-10.webp?v=043af9f9",
+    "b1-09": "/images/doll/bottom/b1-09.webp?v=05849aaa",
+    "b3-02": "/images/doll/bottom/b3-02.webp?v=027816a0",
+    "b3-05": "/images/doll/bottom/b3-05.webp?v=027816a0",
+    "b3-04": "/images/doll/bottom/b3-04.webp?v=de6753e8",
+    "b3-06": "/images/doll/bottom/b3-06.webp?v=745c2abb",
+    "b3-11": "/images/doll/bottom/b3-11.webp?v=624174ab"
   },
   "shoe": {
-    "b2-01": "/images/doll/shoe/b2-01.webp",
-    "b2-02": "/images/doll/shoe/b2-02.webp",
-    "b2-03": "/images/doll/shoe/b2-03.webp",
-    "b2-04": "/images/doll/shoe/b2-04.webp",
-    "b2-05": "/images/doll/shoe/b2-05.webp",
-    "b2-06": "/images/doll/shoe/b2-06.webp",
-    "b2-07": "/images/doll/shoe/b2-07.webp"
+    "b2-01": "/images/doll/shoe/b2-01.webp?v=700ee991",
+    "b2-02": "/images/doll/shoe/b2-02.webp?v=5720fb40",
+    "b2-03": "/images/doll/shoe/b2-03.webp?v=5014f2e2",
+    "b2-04": "/images/doll/shoe/b2-04.webp?v=0a775658",
+    "b2-05": "/images/doll/shoe/b2-05.webp?v=dfe6772e",
+    "b2-06": "/images/doll/shoe/b2-06.webp?v=6316b374",
+    "b2-07": "/images/doll/shoe/b2-07.webp?v=1be4e34f"
   }
 }

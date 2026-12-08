@@ -10,6 +10,7 @@ mattes (`gemini-nano-banana-3 --background transparent`) with strict seam engine
   4. Capa 2 (`mid/b3-19.webp`) removes head, neck, and inner-tee completely + 2px horizontal
      zipper-edge trim -> zero neck cut line, natural polo/shirt collars, zero dark zipper dots.
 """
+import hashlib
 import json
 import math
 import os
@@ -131,12 +132,19 @@ def refine_subject_alpha(
             ea = erpx[x, y]
             ba = bpx[x, y]
             d = color_dist(px[x, y], bg)
-            if ea < 220 and epx[x, y] > 200:
+            # Never bridge studio background across the narrow gap between waist and inner forearms
+            in_arm_slit = y >= int(H * 0.42) and (
+                int(W * 0.355) <= x <= int(W * 0.392)
+                or int(W * 0.608) <= x <= int(W * 0.645)
+            )
+            if ea < 220 and epx[x, y] > 200 and not in_arm_slit:
                 if d > 36:
                     opx[x, y] = max(ea, min(255, int((d - 30) * 16)))
-            elif ba > 0 and ea == 0:
+            elif ba > 0 and ea == 0 and not in_arm_slit:
                 if d > 32:
                     opx[x, y] = min(ba, 180)
+            elif in_arm_slit and d < 34:
+                opx[x, y] = 0
 
     if not allow_sleeve_expand:
         for y in range(int(H * 0.45), int(H * 0.89)):
@@ -243,9 +251,9 @@ def build_top_layer(im: Image.Image, base_alpha: Image.Image, out_webp: str, gid
 
     if is_curved:
         mid_x = W / 2.0
-        half_span = W * 0.125
+        half_span = W * 0.120
         smooth = [
-            float(center_hem - min(18.0, 16.0 * ((x - mid_x) / half_span) ** 2))
+            float(center_hem - 2.0 - min(22.0, 20.0 * ((x - mid_x) / half_span) ** 2))
             for x in range(W)
         ]
     else:
@@ -394,7 +402,9 @@ def build_open_layer(im: Image.Image, hoodie_alpha: Image.Image, out_webp: str):
     while q:
         cx, cy = q.popleft()
         for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
-            if bx0 <= nx <= bx1 and by0 <= ny <= by1 and (nx, ny) not in visited:
+            # Protect the upper-left white inner hood lapel (y < 0.26*H) from dark-crease nibbling
+            cur_bx0 = int(W * 0.444) if ny < int(H * 0.26) else bx0
+            if cur_bx0 <= nx <= bx1 and by0 <= ny <= by1 and (nx, ny) not in visited:
                 if is_non_hoodie_center(nx, ny):
                     visited.add((nx, ny))
                     q.append((nx, ny))
@@ -503,6 +513,11 @@ def main():
         "shoe": {},
     }
 
+    def versioned_url(rel_path: str, abs_path: str) -> str:
+        with open(abs_path, "rb") as fh:
+            digest = hashlib.sha1(fh.read()).hexdigest()[:8]
+        return f"{rel_path}?v={digest}"
+
     for gid, src in TOP_SOURCES.items():
         if not os.path.exists(src):
             print(f"  ! Missing top source for {gid}: {src}")
@@ -510,7 +525,7 @@ def main():
         aligned = load_aligned(src, ref_face)
         out = os.path.join(DOLL_DIR, "top", f"{gid}.webp")
         build_top_layer(aligned, base_alpha, out, gid)
-        manifest["top"][gid] = f"/images/doll/top/{gid}.webp"
+        manifest["top"][gid] = versioned_url(f"/images/doll/top/{gid}.webp", out)
         print(f"✓ top/{gid}.webp ({os.path.getsize(out)//1024} KB)")
 
     for gid, src in MID_SOURCES.items():
@@ -520,7 +535,7 @@ def main():
         aligned = load_aligned(src, ref_face)
         out = os.path.join(DOLL_DIR, "mid", f"{gid}.webp")
         build_open_layer(aligned, hoodie_alpha, out)
-        manifest["mid"][gid] = f"/images/doll/mid/{gid}.webp"
+        manifest["mid"][gid] = versioned_url(f"/images/doll/mid/{gid}.webp", out)
         print(f"✓ mid/{gid}.webp ({os.path.getsize(out)//1024} KB)")
 
     for gid, src in OUTER_SOURCES.items():
@@ -529,7 +544,7 @@ def main():
         aligned = load_aligned(src, ref_face)
         out = os.path.join(DOLL_DIR, "outer", f"{gid}.webp")
         build_open_layer(aligned, hoodie_alpha, out)
-        manifest["outer"][gid] = f"/images/doll/outer/{gid}.webp"
+        manifest["outer"][gid] = versioned_url(f"/images/doll/outer/{gid}.webp", out)
 
     for gid, src in BOTTOM_SOURCES.items():
         if not os.path.exists(src):
@@ -538,7 +553,7 @@ def main():
         aligned = load_aligned(src, ref_face)
         out = os.path.join(DOLL_DIR, "bottom", f"{gid}.webp")
         build_bottom_layer(aligned, base_alpha, out)
-        manifest["bottom"][gid] = f"/images/doll/bottom/{gid}.webp"
+        manifest["bottom"][gid] = versioned_url(f"/images/doll/bottom/{gid}.webp", out)
         print(f"✓ bottom/{gid}.webp ({os.path.getsize(out)//1024} KB)")
 
     for gid, src in SHOE_SOURCES.items():
@@ -548,7 +563,7 @@ def main():
         aligned = load_aligned(src, ref_face)
         out = os.path.join(DOLL_DIR, "shoe", f"{gid}.webp")
         build_shoe_layer(aligned, base_alpha, out)
-        manifest["shoe"][gid] = f"/images/doll/shoe/{gid}.webp"
+        manifest["shoe"][gid] = versioned_url(f"/images/doll/shoe/{gid}.webp", out)
         print(f"✓ shoe/{gid}.webp ({os.path.getsize(out)//1024} KB)")
 
     with open(OUT_JSON, "w", encoding="utf-8") as f:
