@@ -21,7 +21,7 @@ import type {
   StyleProfile,
 } from "@/lib/schema";
 import type { TryOnLook } from "@/lib/storage";
-import { PhotorealisticStudioViewer } from "./PhotorealisticStudioViewer";
+import { PaperDollStudio } from "./PaperDollStudio";
 
 interface TryOnPanelProps {
   body: BodyProfile;
@@ -354,9 +354,9 @@ export function TryOnPanel({
               </button>
             </div>
 
-            {/* Lens A: Photorealistic 360° Real-Time Studio Compositor */}
+            {/* Lens A: Paper-Doll O(N) Studio (Frozen Face + Z-Order Garment Layers) */}
             {viewerLens === "3d" && (
-              <PhotorealisticStudioViewer
+              <PaperDollStudio
                 top={pickedTop}
                 bottom={pickedBottom}
                 shoe={pickedShoe}
@@ -417,7 +417,7 @@ export function TryOnPanel({
                     <img
                       src={activePhotoUrl}
                       alt="Render fotográfico de estudio"
-                      className="w-full h-full object-cover object-top"
+                      className="w-full h-full object-contain object-center"
                     />
                     <span className="absolute top-3 left-3 px-2 py-0.5 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[10px] rounded-sm">
                       {onDemandCache[comboKey]
@@ -685,7 +685,7 @@ export function TryOnPanel({
                 }
                 alt={activeLook?.title ?? "Try-On"}
                 draggable={false}
-                className="w-full h-full object-cover object-top"
+                className="w-full h-full object-contain object-center"
               />
               {has360 && (
                 <div className="absolute top-3 left-3 px-2.5 py-1 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[10px] uppercase tracking-wider rounded-sm">
@@ -744,7 +744,7 @@ export function TryOnPanel({
                       <img
                         src={look.imagePath}
                         alt={look.title}
-                        className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform"
+                        className="w-full h-full object-contain object-center group-hover:scale-[1.03] transition-transform"
                       />
                       {look.angles && look.angles.length > 1 && (
                         <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[9px] rounded-sm">
@@ -803,7 +803,7 @@ export function TryOnPanel({
                 <img
                   src={look.imagePath}
                   alt={look.title}
-                  className="w-full h-full object-cover object-top"
+                  className="w-full h-full object-contain object-center"
                 />
               </div>
               <div>

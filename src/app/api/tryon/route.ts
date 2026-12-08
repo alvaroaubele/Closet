@@ -42,8 +42,8 @@ export async function POST(request: NextRequest) {
       { inlineData: { mimeType: string; data: string } } | { text: string }
     > = [];
 
-    // 1. User reference portrait
-    const userPhotoPath = path.join(publicDir, "images", "user-reference.jpg");
+    // 1. Canonical full-body studio base figure (head to shoes, fixed framing)
+    const userPhotoPath = path.join(publicDir, "images", "tryon", "chukka-0.jpg");
     const userBuf = await fs.readFile(userPhotoPath);
     parts.push({
       inlineData: {
@@ -74,9 +74,8 @@ export async function POST(request: NextRequest) {
 
     parts.push({
       text: [
-        `Full-body solo editorial fashion studio portrait of ONLY the tall ${body.heightCm}cm man from the first reference photo (remove any other people; keep his exact face, black hair, brown eyes, and build).`,
-        `Standing straight in a relaxed front-facing studio fitting pose, wearing these exact garments from the attached garment photos: ${descriptions.join("; ")}.`,
-        "Full body head to toe including footwear cleanly visible on the floor. Soft diffused studio lighting, seamless warm alabaster studio backdrop (#F4F1EB), COS / Mr Porter lookbook photography, no text.",
+        `Edit ONLY the clothing on the tall ${body.heightCm}cm man in the first full-body studio photograph so he wears these exact garments from the attached photos: ${descriptions.join("; ")}.`,
+        "CRITICAL: Preserve his EXACT face, hair, hands, posture, full-body 3:4 framing from head to shoes (do NOT zoom in or crop legs/feet), and seamless warm alabaster studio backdrop (#F4F1EB). No text.",
       ].join(" "),
     });
 
