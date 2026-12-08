@@ -1,13 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Loader2, Pause, Play, RotateCw, Sparkles } from "lucide-react";
+import { Pause, Play, RotateCw } from "lucide-react";
 import type { Garment } from "@/lib/schema";
-import {
-  extractGarmentLayerPng,
-  getAllCachedLayers,
-  saveCachedLayer,
-} from "@/lib/layer-cache";
 
 interface PaperDollStudioProps {
   top: Garment | null;
@@ -43,8 +38,6 @@ const ANGLES = [
     mask: "/images/tryon/masks/chukka-270-mask.png",
   },
 ] as const;
-
-const NATIVE_BASE_IDS = new Set(["b1-08", "b1-10", "b2-01"]);
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace("#", "");
@@ -109,17 +102,7 @@ export function PaperDollStudio({
   const [angleIdx, setAngleIdx] = useState(0);
   const [autoRotate, setAutoRotate] = useState(false);
   const [readyVersion, setReadyVersion] = useState(0);
-  const [cachedLayers, setCachedLayers] = useState<Record<string, string>>({});
-  const [capturingId, setCapturingId] = useState<string | null>(null);
-  const [captureError, setCaptureError] = useState<string | null>(null);
   const dragStartX = useRef<number | null>(null);
-
-  // Load persisted IndexedDB garment layers once
-  useEffect(() => {
-    getAllCachedLayers().then((layers) => {
-      setCachedLayers(layers);
-    });
-  }, []);
 
   // Preload canonical studio plates + masks
   useEffect(() => {
@@ -181,12 +164,7 @@ export function PaperDollStudio({
     return () => clearInterval(timer);
   }, [autoRotate]);
 
-  const isFront = angleIdx === 0;
-  const topLayerUrl = isFront && top ? cachedLayers[top.id] : undefined;
-  const bottomLayerUrl = isFront && bottom ? cachedLayers[bottom.id] : undefined;
-  const shoeLayerUrl = isFront && shoe ? cachedLayers[shoe.id] : undefined;
-
-  // Render base studio plate (relighting ONLY slots that do not yet have a captured PNG layer)
+  // Composite Top + Bottom + Footwear onto frozen canonical 360° studio figure (0 ms, zero API calls)
   useEffect(() => {
     const canvas = canvasRef.current;
     const cached = cacheRef.current.get(angleIdx);
@@ -204,12 +182,9 @@ export function PaperDollStudio({
     const out = ctx.createImageData(width, height);
     const dst = out.data;
 
-    const skipTopRelight =
-      !top || top.id === "b1-08" || Boolean(topLayerUrl);
-    const skipBotRelight =
-      !bottom || bottom.id === "b1-10" || Boolean(bottomLayerUrl);
-    const skipShoeRelight =
-      !shoe || shoe.id === "b2-01" || Boolean(shoeLayerUrl);
+    const isNativeTop = !top || top.id === "b1-08";
+    const isNativeBot = !bottom || bottom.id === "b1-10";
+    const isNativeShoe = !shoe || shoe.id === "b2-01";
 
     const [tr, tg, tb] = hexToRgb(top?.colorHex || "#1B1B1D");
     const [br, bg, bb] = hexToRgb(bottom?.colorHex || "#A9947E");
@@ -234,19 +209,19 @@ export function PaperDollStudio({
       let ng = g;
       let nb = b;
 
-      if (!skipTopRelight && mt > 8) {
+      if (!isNativeTop && mt > 8) {
         const a = mt / 255;
         const [cr, cg, cb] = recolorPixel(r, g, b, tr, tg, tb, 26, topContrast);
         nr = Math.round(r * (1 - a) + cr * a);
         ng = Math.round(g * (1 - a) + cg * a);
         nb = Math.round(b * (1 - a) + cb * a);
-      } else if (!skipBotRelight && mb > 8) {
+      } else if (!isNativeBot && mb > 8) {
         const a = mb / 255;
         const [cr, cg, cb] = recolorPixel(r, g, b, br, bg, bb, 175, 0.92);
         nr = Math.round(r * (1 - a) + cr * a);
         ng = Math.round(g * (1 - a) + cg * a);
         nb = Math.round(b * (1 - a) + cb * a);
-      } else if (!skipShoeRelight && ms > 8) {
+      } else if (!isNativeShoe && ms > 8) {
         const a = ms / 255;
         const [cr, cg, cb] = recolorPixel(r, g, b, sr, sg, sb, 52, shoeContrast);
         nr = Math.round(r * (1 - a) + cr * a);
@@ -261,53 +236,7 @@ export function PaperDollStudio({
     }
 
     ctx.putImageData(out, 0, 0);
-  }, [
-    angleIdx,
-    top,
-    bottom,
-    shoe,
-    topLayerUrl,
-    bottomLayerUrl,
-    shoeLayerUrl,
-    readyVersion,
-  ]);
-
-  async function captureGarmentLayer(garment: Garment) {
-    setCapturingId(garment.id);
-    setCaptureError(null);
-    setAngleIdx(0);
-    setAutoRotate(false);
-    try {
-      const res = await fetch("/api/tryon/layer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ garmentId: garment.id }),
-      });
-      const data = (await res.json()) as {
-        alignedImageDataUrl?: string;
-        zone?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.alignedImageDataUrl) {
-        setCaptureError(data.error || "No se pudo capturar la capa.");
-        return;
-      }
-
-      const layerPng = await extractGarmentLayerPng(
-        ANGLES[0].base,
-        ANGLES[0].mask,
-        data.alignedImageDataUrl,
-        data.zone || garment.category
-      );
-
-      await saveCachedLayer(garment.id, layerPng);
-      setCachedLayers((prev) => ({ ...prev, [garment.id]: layerPng }));
-    } catch {
-      setCaptureError("Error de red al capturar la capa de la prenda.");
-    } finally {
-      setCapturingId(null);
-    }
-  }
+  }, [angleIdx, top, bottom, shoe, readyVersion]);
 
   function handlePointerDown(e: React.PointerEvent) {
     dragStartX.current = e.clientX;
@@ -332,11 +261,6 @@ export function PaperDollStudio({
   }
 
   const activeSpec = ANGLES[angleIdx];
-  const slots = [
-    { label: "Top", garment: top },
-    { label: "Pantalón", garment: bottom },
-    { label: "Calzado", garment: shoe },
-  ];
 
   return (
     <div className="space-y-3">
@@ -348,47 +272,12 @@ export function PaperDollStudio({
         onPointerLeave={handlePointerUp}
         className="relative aspect-[3/4] w-full rounded-sm overflow-hidden border border-[#E5DFD5] bg-[#F4F1EB] cursor-grab active:cursor-grabbing select-none"
       >
-        {/* z-0: Frozen Canonical Base Figure (Face/Hair/Hands NEVER change) */}
         <canvas
           ref={canvasRef}
           className="absolute inset-0 w-full h-full object-contain object-center"
         />
 
-        {/* z-10: Footwear Real Layer (0° Paper-Doll) */}
-        {shoeLayerUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={shoeLayerUrl}
-            alt={shoe?.name ?? "Calzado"}
-            draggable={false}
-            className="pointer-events-none absolute inset-0 z-10 w-full h-full object-contain object-center"
-          />
-        )}
-
-        {/* z-20: Bottom Real Layer (0° Paper-Doll) */}
-        {bottomLayerUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={bottomLayerUrl}
-            alt={bottom?.name ?? "Pantalón"}
-            draggable={false}
-            className="pointer-events-none absolute inset-0 z-20 w-full h-full object-contain object-center"
-          />
-        )}
-
-        {/* z-30: Top Real Layer (0° Paper-Doll) */}
-        {topLayerUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={topLayerUrl}
-            alt={top?.name ?? "Top"}
-            draggable={false}
-            className="pointer-events-none absolute inset-0 z-30 w-full h-full object-contain object-center"
-          />
-        )}
-
-        {/* Top Badges */}
-        <div className="pointer-events-none absolute top-3 left-3 z-40 flex items-center gap-1.5">
+        <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-1.5">
           <span className="px-2.5 py-1 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[10px] uppercase tracking-wider rounded-sm">
             {activeSpec.label} · Rostro Fijo
           </span>
@@ -400,20 +289,28 @@ export function PaperDollStudio({
             e.stopPropagation();
             setAutoRotate((v) => !v);
           }}
-          className="absolute top-3 right-3 z-40 inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FDFCFA]/92 hover:bg-[#141311] hover:text-[#F6F3EC] border border-[#DDD7CD] text-[10px] font-technical rounded-sm transition-colors"
+          className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FDFCFA]/92 hover:bg-[#141311] hover:text-[#F6F3EC] border border-[#DDD7CD] text-[10px] font-technical rounded-sm transition-colors"
         >
           {autoRotate ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
           {autoRotate ? "Pausar" : "360°"}
         </button>
 
-        {/* Bottom Subtle Telemetry Bar */}
-        <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-40 flex items-center justify-between px-2.5 py-1 bg-[#FDFCFA]/88 backdrop-blur-sm border border-[#E3DDD3] rounded-sm">
+        <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between px-2.5 py-1 bg-[#FDFCFA]/88 backdrop-blur-sm border border-[#E3DDD3] rounded-sm">
           <span className="inline-flex items-center gap-1.5 text-[10px] font-technical text-[#6B655D]">
             <RotateCw className="w-3 h-3" /> {heightCm} cm · {weightKg} kg
           </span>
-          <span className="text-[10px] font-technical text-[#455240]">
-            Muñeco O(N)
-          </span>
+          <div className="flex items-center gap-1">
+            {[top, bottom, shoe].map((g, idx) =>
+              g ? (
+                <span
+                  key={idx}
+                  className="w-2.5 h-2.5 rounded-full border border-[#CFC8BC]"
+                  style={{ backgroundColor: g.colorHex }}
+                  title={g.name}
+                />
+              ) : null
+            )}
+          </div>
         </div>
       </div>
 
@@ -436,70 +333,6 @@ export function PaperDollStudio({
             {ang.label}
           </button>
         ))}
-      </div>
-
-      {/* O(N) Single-Garment Layer Capture Strip (Render EACH garment ONCE forever) */}
-      <div className="p-3 bg-[#F6F3EC] border border-[#E5DFD5] rounded-sm space-y-2">
-        <p className="font-technical text-[10px] uppercase tracking-[0.14em] text-[#6B655D]">
-          Capas Reales del Muñeco (1 render único por prenda · reutilizable infinito)
-        </p>
-        <div className="space-y-1.5">
-          {slots.map(({ label, garment }) => {
-            if (!garment) return null;
-            const isNative = NATIVE_BASE_IDS.has(garment.id);
-            const hasLayer = isNative || Boolean(cachedLayers[garment.id]);
-            const isBusy = capturingId === garment.id;
-
-            return (
-              <div
-                key={label}
-                className="flex items-center justify-between gap-2 text-xs bg-[#FDFCFA] border border-[#E5DFD5] px-2.5 py-1.5 rounded-sm"
-              >
-                <div className="min-w-0 flex items-center gap-2">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full border border-[#CFC8BC] shrink-0"
-                    style={{ backgroundColor: garment.colorHex }}
-                  />
-                  <span className="font-technical text-[10px] uppercase text-[#6B655D] shrink-0">
-                    {label}:
-                  </span>
-                  <span className="truncate font-medium text-[#141311]">
-                    {garment.name}
-                  </span>
-                </div>
-
-                {hasLayer ? (
-                  <span className="inline-flex items-center gap-1 font-technical text-[10px] text-[#455240] shrink-0">
-                    <Check className="w-3 h-3" />
-                    {isNative ? "Base" : "Capa lista"}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={Boolean(capturingId)}
-                    onClick={() => captureGarmentLayer(garment)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] font-technical text-[10px] rounded-sm transition-colors disabled:opacity-50 shrink-0"
-                  >
-                    {isBusy ? (
-                      <>
-                        <Loader2 className="w-3 h-3 animate-spin" /> Capturando…
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3 h-3" /> Capturar 1 vez
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {captureError && (
-          <p className="text-[11px] text-[#9E4B35] bg-[#9E4B35]/5 border border-[#9E4B35]/20 p-2 rounded-sm">
-            {captureError}
-          </p>
-        )}
       </div>
     </div>
   );
