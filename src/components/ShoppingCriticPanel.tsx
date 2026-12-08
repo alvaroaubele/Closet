@@ -80,6 +80,8 @@ export function ShoppingCriticPanel({
 }: ShoppingCriticPanelProps) {
   const [form, setForm] = useState<ShoppingCandidateInput>(QUICK_EXAMPLES[0].data);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | undefined>(undefined);
+  const [imageMimeType, setImageMimeType] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [savingWishlist, setSavingWishlist] = useState(false);
   const [wishlistSaved, setWishlistSaved] = useState(false);
@@ -93,7 +95,11 @@ export function ShoppingCriticPanel({
       const res = await fetch("/api/critic", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          imageBase64,
+          imageMimeType,
+        }),
       });
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
@@ -151,6 +157,14 @@ export function ShoppingCriticPanel({
     if (!file) return;
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
+    setImageMimeType(file.type || "image/jpeg");
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const base64 = dataUrl.split(",")[1];
+      setImageBase64(base64);
+    };
+    reader.readAsDataURL(file);
     if (!form.name) {
       setForm((prev) => ({
         ...prev,
@@ -197,20 +211,30 @@ export function ShoppingCriticPanel({
           </div>
         </div>
 
-        {/* Photo upload */}
-        <label className="flex items-center gap-3 p-3 border border-dashed border-[#CFC8BC] rounded-sm bg-[#F7F4EE]/60 hover:bg-[#EFECE5]/60 cursor-pointer transition-colors">
-          <Upload className="w-4 h-4 text-[#6D675F] shrink-0" />
-          <div className="text-xs text-[#6D675F]">
-            <span className="font-medium text-[#181614]">Subir foto desde móvil o captura</span>
-            <p>Opcional — se previsualiza junto al análisis</p>
-          </div>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoSelect}
-            className="hidden"
-          />
-        </label>
+        {/* Store Camera + Gallery upload */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="flex items-center justify-center gap-2 p-3 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] rounded-sm cursor-pointer transition-colors text-xs font-medium">
+            <Upload className="w-3.5 h-3.5 shrink-0" />
+            <span>Cámara en Tienda</span>
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handlePhotoSelect}
+              className="hidden"
+            />
+          </label>
+          <label className="flex items-center justify-center gap-2 p-3 border border-[#CFC8BC] bg-[#F6F3EC] hover:bg-[#EFECE5] text-[#141311] rounded-sm cursor-pointer transition-colors text-xs font-medium">
+            <Upload className="w-3.5 h-3.5 shrink-0 text-[#6B655D]" />
+            <span>Subir captura</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoSelect}
+              className="hidden"
+            />
+          </label>
+        </div>
 
         {previewUrl && (
           <div className="relative w-full h-44 rounded-sm overflow-hidden border border-[#E1DBD1] bg-[#EFECE5]">

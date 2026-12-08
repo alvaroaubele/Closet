@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { critiqueCandidateWithGemini } from "@/lib/gemini";
+import {
+  critiqueCandidateWithGemini,
+  type MultimodalCandidateInput,
+} from "@/lib/gemini";
 import { getBodyProfile, getStyleProfile, getWardrobe } from "@/lib/storage";
-import type { ShoppingCandidateInput } from "@/lib/schema";
 
 export async function POST(request: NextRequest) {
   try {
-    const candidate = (await request.json()) as ShoppingCandidateInput;
+    const candidate = (await request.json()) as MultimodalCandidateInput;
     const [wardrobe, style, body] = await Promise.all([
       getWardrobe(),
       getStyleProfile(),

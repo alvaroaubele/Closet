@@ -6,7 +6,7 @@ import type { StyleProfile } from "@/lib/schema";
 
 interface StyleCalibratorProps {
   style: StyleProfile;
-  onSaved: () => Promise<void>;
+  onSaved: (next: StyleProfile) => Promise<void>;
 }
 
 const SLIDER_META: {
@@ -54,7 +54,7 @@ export function StyleCalibrator({ style, onSaved }: StyleCalibratorProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(draft),
       });
-      await onSaved();
+      await onSaved(draft);
       setSavedNotice(true);
     } finally {
       setSaving(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Shirt,
   Network,
@@ -9,11 +9,13 @@ import {
   User,
   SlidersHorizontal,
   Plus,
-  ExternalLink,
   X,
   Trash2,
   CheckCircle2,
   Clock,
+  RotateCw,
+  Sparkles,
+  Camera,
 } from "lucide-react";
 import type {
   BodyProfile,
@@ -23,7 +25,13 @@ import type {
   StyleProfile,
   WardrobeFile,
 } from "@/lib/schema";
-import type { AuditReport } from "@/lib/compatibility";
+import {
+  buildCompatibilityGraph,
+  buildWardrobeAudit,
+  generateOutfits,
+  getOutfitsForGarment,
+  type AuditReport,
+} from "@/lib/compatibility";
 import type { DriveConfig, TryOnLook } from "@/lib/storage";
 import { CompatibilityGraph } from "./CompatibilityGraph";
 import { ShoppingCriticPanel } from "./ShoppingCriticPanel";
@@ -46,10 +54,10 @@ type TabKey = "wardrobe" | "graph" | "audit" | "critic" | "tryon" | "style";
 
 const TABS: { key: TabKey; label: string; shortLabel: string; icon: typeof Shirt }[] = [
   { key: "wardrobe", label: "Inventario", shortLabel: "Closet", icon: Shirt },
-  { key: "graph", label: "Grafo & Looks", shortLabel: "Outfits", icon: Network },
-  { key: "audit", label: "Auditoría", shortLabel: "Depurar", icon: Scissors },
+  { key: "tryon", label: "Try-On 360°", shortLabel: "Try-On", icon: User },
+  { key: "graph", label: "Grafo & Looks", shortLabel: "Grafo", icon: Network },
   { key: "critic", label: "Modo Tienda", shortLabel: "Tienda", icon: ShoppingBag },
-  { key: "tryon", label: "Try-On & Medidas", shortLabel: "Try-On", icon: User },
+  { key: "audit", label: "Auditoría", shortLabel: "Auditoría", icon: Scissors },
   { key: "style", label: "Estilo", shortLabel: "Estilo", icon: SlidersHorizontal },
 ];
 
@@ -59,14 +67,18 @@ const CATEGORY_LABELS: Record<string, string> = {
   bottom: "Pantalones",
   outerwear: "Capas",
   footwear: "Calzado",
-  accessory: "Accesorios",
+  accessory: "Ropa Int.",
 };
 
 export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
-  const [state, setState] = useState<AppStatePayload>(initialState);
+  const [wardrobe, setWardrobe] = useState<WardrobeFile>(initialState.wardrobe);
+  const [style, setStyle] = useState<StyleProfile>(initialState.style);
+  const [body, setBody] = useState<BodyProfile>(initialState.body);
   const [activeTab, setActiveTab] = useState<TabKey>("wardrobe");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [selectedGarmentId, setSelectedGarmentId] = useState<string | null>(null);
+  const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
+  const [inspectedGarmentId, setInspectedGarmentId] = useState<string | null>(null);
+  const [tryOnCustomIds, setTryOnCustomIds] = useState<string[] | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
   // Add Garment form state
@@ -82,90 +94,137 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
   const [newFormality, setNewFormality] = useState(3);
   const [savingGarment, setSavingGarment] = useState(false);
 
-  async function refreshState() {
-    const res = await fetch("/api/state", { cache: "no-store" });
-    if (res.ok) {
-      const next = (await res.json()) as AppStatePayload;
-      setState(next);
+  // Derived graph, outfits & audit recalculated reactively (100% Vercel serverless-safe)
+  const graph = useMemo(
+    () => buildCompatibilityGraph(wardrobe.garments, style),
+    [wardrobe.garments, style]
+  );
+  const outfits = useMemo(
+    () => generateOutfits(wardrobe.garments, style),
+    [wardrobe.garments, style]
+  );
+  const audit = useMemo(
+    () => buildWardrobeAudit(wardrobe.garments, style, body),
+    [wardrobe.garments, style, body]
+  );
+
+  const garmentMap = useMemo(
+    () => new Map(wardrobe.garments.map((g) => [g.id, g])),
+    [wardrobe.garments]
+  );
+
+  async function refreshFromServer() {
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (res.ok) {
+        const next = (await res.json()) as AppStatePayload;
+        setWardrobe(next.wardrobe);
+        setStyle(next.style);
+        setBody(next.body);
+      }
+    } catch {
+      // keep optimistic client state
     }
   }
 
   async function handleAddGarment(e: React.FormEvent) {
     e.preventDefault();
     setSavingGarment(true);
+    const created: Garment = {
+      id: `g-${Date.now().toString().slice(-5)}`,
+      name: newName,
+      category: newCategory,
+      subcategory: newSubcategory,
+      primaryColor: newColor,
+      colorHex: newHex,
+      colorFamily: newColorFamily,
+      pattern: "solid",
+      fabric: newFabric,
+      fit: "regular",
+      size: newSize,
+      formality: newFormality,
+      seasons: ["spring", "autumn", "winter"],
+      condition: "excellent",
+      status: "active",
+      weightSensitive: newCategory === "bottom",
+      batch: "manual",
+      styleTags: [style.activePresetId],
+      notes: "",
+    };
     try {
+      setWardrobe((prev) => ({
+        ...prev,
+        garments: [created, ...prev.garments],
+      }));
       await fetch("/api/wardrobe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newName,
-          category: newCategory,
-          subcategory: newSubcategory,
-          primaryColor: newColor,
-          colorHex: newHex,
-          colorFamily: newColorFamily,
-          pattern: "solid",
-          fabric: newFabric,
-          fit: "regular",
-          size: newSize,
-          formality: newFormality,
-          seasons: ["spring", "autumn", "winter"],
-          condition: "excellent",
-          status: "active",
-          weightSensitive: newCategory === "bottom",
-          batch: "manual",
-          styleTags: [state.style.activePresetId],
-          notes: "",
-        }),
+        body: JSON.stringify(created),
       });
       setNewName("");
       setShowAddModal(false);
-      await refreshState();
     } finally {
       setSavingGarment(false);
     }
   }
 
   async function handleArchiveGarment(id: string) {
+    setWardrobe((prev) => ({
+      ...prev,
+      garments: prev.garments.map((g) =>
+        g.id === id ? { ...g, status: "archived" } : g
+      ),
+    }));
     await fetch("/api/wardrobe", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status: "archived" }),
     });
-    await refreshState();
   }
 
   async function handleDeleteGarment(id: string) {
+    setWardrobe((prev) => ({
+      ...prev,
+      garments: prev.garments.filter((g) => g.id !== id),
+    }));
     await fetch(`/api/wardrobe?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
-    await refreshState();
   }
 
-  const activePreset = state.style.presets.find(
-    (p) => p.id === state.style.activePresetId
-  );
+  function jumpToTryOnCombo(garmentIds: string[]) {
+    setTryOnCustomIds(garmentIds);
+    setInspectedGarmentId(null);
+    setActiveTab("tryon");
+  }
 
-  const visibleGarments = state.wardrobe.garments.filter((g) => {
+  const activePreset = style.presets.find((p) => p.id === style.activePresetId);
+  const visibleGarments = wardrobe.garments.filter((g) => {
     if (g.status === "archived") return false;
     if (categoryFilter === "all") return true;
     return g.category === categoryFilter;
   });
 
-  const garmentMap = new Map(state.wardrobe.garments.map((g) => [g.id, g]));
+  const inspectedGarment = inspectedGarmentId
+    ? garmentMap.get(inspectedGarmentId) ?? null
+    : null;
+  const inspectedOutfits = useMemo(() => {
+    if (!inspectedGarmentId) return [];
+    return getOutfitsForGarment(inspectedGarmentId, wardrobe.garments, style);
+  }, [inspectedGarmentId, wardrobe.garments, style]);
 
-  const inboxUrl = `https://drive.google.com/drive/folders/${state.drive.folders.inbox}`;
+  const heroLook = initialState.tryOnLooks[0] ?? null;
 
   return (
-    <div className="min-h-screen flex flex-col pb-20 md:pb-8">
+    <div className="min-h-screen flex flex-col bg-[#F6F3EC] text-[#141311] pb-20 md:pb-12">
       {/* Top Editorial Header */}
-      <header className="sticky top-0 z-30 bg-[#F7F4EE]/95 backdrop-blur-sm border-b border-[#E1DBD1]">
+      <header className="sticky top-0 z-30 bg-[#F6F3EC]/94 backdrop-blur-md border-b border-[#E3DDD3]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-3 shrink-0">
-            <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight text-[#181614] whitespace-nowrap">
+            <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight text-[#141311] whitespace-nowrap">
               Closet Atelier
             </h1>
-            <span className="hidden lg:inline font-technical text-[10px] uppercase tracking-[0.18em] text-[#6D675F] whitespace-nowrap">
+            <span className="hidden lg:inline font-technical text-[10px] uppercase tracking-[0.2em] text-[#6B655D] whitespace-nowrap">
               {activePreset?.name ?? "Smart-Casual"}
             </span>
           </div>
@@ -180,8 +239,8 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                   onClick={() => setActiveTab(tab.key)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-sm whitespace-nowrap transition-colors ${
                     active
-                      ? "bg-[#181614] text-[#F7F4EE]"
-                      : "text-[#6D675F] hover:text-[#181614] hover:bg-[#EFECE5]"
+                      ? "bg-[#141311] text-[#F6F3EC]"
+                      : "text-[#6B655D] hover:text-[#141311] hover:bg-[#EFECE5]"
                   }`}
                 >
                   {tab.label}
@@ -193,7 +252,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#181614] hover:bg-[#2F2C28] text-[#F7F4EE] text-xs font-medium rounded-sm whitespace-nowrap transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] text-xs font-medium rounded-sm whitespace-nowrap transition-colors shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Prenda</span>
@@ -202,45 +261,112 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        {/* Drive Inbox Banner when using sample data */}
-        {state.wardrobe.meta.isSampleData && (
-          <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-[#EFECE5] border border-[#DDD7CD] rounded-sm">
-            <div>
-              <p className="font-technical text-[10px] uppercase tracking-[0.18em] text-[#6D675F]">
-                Tanda 0 · Catálogo Base de Muestra
-              </p>
-              <p className="text-sm text-[#181614] mt-0.5">
-                Sube tu primera tanda de fotos a{" "}
-                <span className="font-medium">Closet Project / 01_inbox</span> en
-                Google Drive y la procesamos automáticamente para reemplazar estos
-                ejemplos.
-              </p>
-            </div>
-            <a
-              href={inboxUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FCFBF8] hover:bg-[#181614] hover:text-[#F7F4EE] border border-[#CFC8BC] text-xs font-medium rounded-sm transition-colors shrink-0"
-            >
-              <span>Abrir 01_inbox en Drive</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        )}
-
-        {/* TAB 1: WARDROBE INVENTORY */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+        {/* TAB 1: EDITORIAL HERO + WARDROBE INVENTORY */}
         {activeTab === "wardrobe" && (
-          <section className="space-y-6">
+          <section className="space-y-8">
+            {/* Editorial Atelier Hero */}
+            {heroLook && (
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-5 sm:p-7 items-center">
+                <div className="md:col-span-4 lg:col-span-3">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm border border-[#E5DFD5] bg-[#F4F1EB]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={heroLook.imagePath}
+                      alt={heroLook.title}
+                      className="w-full h-full object-cover object-top"
+                    />
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[10px] uppercase tracking-wider rounded-sm">
+                      Look 360°
+                    </span>
+                  </div>
+                </div>
+                <div className="md:col-span-8 lg:col-span-9 space-y-5">
+                  <div>
+                    <p className="font-technical text-[11px] uppercase tracking-[0.2em] text-[#6B655D]">
+                      Atelier Claro Editorial · {body.heightCm} cm · {body.currentWeightKg} →{" "}
+                      {body.targetWeightKg} kg
+                    </p>
+                    <h2 className="font-editorial text-3xl sm:text-5xl font-medium tracking-tight leading-[1.08] mt-1">
+                      Tu Armario Cápsula Vivo
+                    </h2>
+                    <p className="text-sm text-[#6B655D] mt-2 max-w-2xl leading-relaxed">
+                      {wardrobe.garments.length} piezas reales catalogadas (Tandas 1 y 2
+                      incluyendo tus 7 pares de calzado 46 EU). Toca cualquier prenda para
+                      ver las combinaciones exactas donde brilla, o prueba tus propios
+                      outfits en el estudio 360°.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4 max-w-md pt-1">
+                    <div>
+                      <p className="font-technical text-[10px] uppercase text-[#6B655D]">
+                        Salud Cápsula
+                      </p>
+                      <p className="font-editorial text-2xl sm:text-3xl font-semibold">
+                        {audit.capsuleHealthScore}/100
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-technical text-[10px] uppercase text-[#6B655D]">
+                        Combinaciones
+                      </p>
+                      <p className="font-editorial text-2xl sm:text-3xl font-semibold">
+                        {outfits.length}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-technical text-[10px] uppercase text-[#6B655D]">
+                        Vínculos Grafo
+                      </p>
+                      <p className="font-editorial text-2xl sm:text-3xl font-semibold">
+                        {graph.length}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTryOnCustomIds(null);
+                        setActiveTab("tryon");
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] text-xs font-medium rounded-sm transition-colors"
+                    >
+                      <RotateCw className="w-3.5 h-3.5" />
+                      Abrir Try-On 360° & Armador
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("critic")}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F6F3EC] hover:bg-[#EFECE5] text-[#141311] border border-[#D8D1C5] text-xs font-medium rounded-sm transition-colors"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      Cámara en Tienda
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("graph")}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F6F3EC] hover:bg-[#EFECE5] text-[#141311] border border-[#D8D1C5] text-xs font-medium rounded-sm transition-colors"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Explorar Grafo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Category Filter Header */}
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="font-technical text-[11px] uppercase tracking-[0.18em] text-[#6D675F]">
-                  Archivo Vivo · {visibleGarments.length} prendas · Salud{" "}
-                  {state.audit.capsuleHealthScore}/100
+                <p className="font-technical text-[11px] uppercase tracking-[0.18em] text-[#6B655D]">
+                  Catálogo Real · {visibleGarments.length} piezas
                 </p>
-                <h2 className="font-editorial text-3xl sm:text-4xl font-medium mt-0.5">
-                  Inventario y Conexiones
-                </h2>
+                <h3 className="font-editorial text-3xl font-medium mt-0.5">
+                  Toca una prenda para ver sus combinaciones
+                </h3>
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -251,8 +377,8 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                     onClick={() => setCategoryFilter(key)}
                     className={`px-3 py-1.5 text-xs rounded-sm border transition-colors ${
                       categoryFilter === key
-                        ? "bg-[#181614] text-[#F7F4EE] border-[#181614]"
-                        : "bg-[#FCFBF8] text-[#6D675F] border-[#E1DBD1] hover:text-[#181614]"
+                        ? "bg-[#141311] text-[#F6F3EC] border-[#141311]"
+                        : "bg-[#FDFCFA] text-[#6B655D] border-[#E3DDD3] hover:text-[#141311]"
                     }`}
                   >
                     {label}
@@ -261,104 +387,94 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Editorial 4:5 Garment Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {visibleGarments.map((garment) => {
-                const linksCount = state.graph.filter(
+                const linksCount = graph.filter(
                   (c) => c.sourceId === garment.id || c.targetId === garment.id
                 ).length;
 
                 return (
                   <article
                     key={garment.id}
-                    className="group bg-[#FCFBF8] border border-[#E1DBD1] hover:border-[#181614] rounded-sm p-5 flex flex-col justify-between transition-colors"
+                    onClick={() =>
+                      garment.subcategory !== "underwear" &&
+                      setInspectedGarmentId(garment.id)
+                    }
+                    className={`group bg-[#FDFCFA] border border-[#E3DDD3] hover:border-[#141311] rounded-sm overflow-hidden flex flex-col justify-between transition-all ${
+                      garment.subcategory !== "underwear" ? "cursor-pointer" : ""
+                    }`}
                   >
                     <div>
-                      <div className="flex items-start justify-between gap-3 mb-4">
-                        <div className="flex items-center gap-3">
-                          <span
-                            className="w-8 h-8 rounded-full border border-[#D4CDC2] shrink-0"
-                            style={{ backgroundColor: garment.colorHex }}
-                            title={garment.primaryColor}
-                          />
-                          <div>
-                            <p className="font-technical text-[10px] uppercase tracking-[0.15em] text-[#6D675F]">
-                              {CATEGORY_LABELS[garment.category]} · {garment.size}
-                            </p>
-                            <h3 className="font-editorial text-xl font-medium leading-snug text-[#181614]">
-                              {garment.name}
-                            </h3>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteGarment(garment.id)}
-                          aria-label={`Eliminar ${garment.name}`}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-[#6D675F] hover:text-[#9E4B35] transition-opacity"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
                       {garment.imageUrl && (
-                        <div className="mb-4 aspect-[4/3] w-full overflow-hidden rounded-sm bg-[#EFECE5] border border-[#E6E0D6]">
+                        <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F2EEE7] border-b border-[#EFECE5]">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={garment.imageUrl}
                             alt={garment.name}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                          />
+                          <div className="absolute top-3 left-3 flex gap-1.5">
+                            {garment.status === "consider_remove" && (
+                              <span className="font-technical text-[10px] uppercase px-2 py-0.5 bg-[#9E4B35] text-[#F6F3EC] rounded-sm">
+                                Revisar
+                              </span>
+                            )}
+                            {garment.weightSensitive && (
+                              <span className="font-technical text-[10px] uppercase px-2 py-0.5 bg-[#141311]/80 text-[#F6F3EC] rounded-sm">
+                                97→85 kg
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteGarment(garment.id);
+                            }}
+                            aria-label={`Eliminar ${garment.name}`}
+                            className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 p-1.5 bg-[#FDFCFA]/90 text-[#6B655D] hover:text-[#9E4B35] rounded-sm transition-opacity"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="p-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-technical text-[10px] uppercase tracking-[0.15em] text-[#6B655D]">
+                            {CATEGORY_LABELS[garment.category]} · {garment.size}
+                          </span>
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-[#CFC8BC]"
+                            style={{ backgroundColor: garment.colorHex }}
+                            title={garment.primaryColor}
                           />
                         </div>
-                      )}
-
-                      <dl className="grid grid-cols-2 gap-y-1.5 gap-x-3 text-xs border-t border-[#EFECE5] pt-3">
-                        <div>
-                          <dt className="font-technical text-[10px] uppercase text-[#6D675F]">
-                            Tejido
-                          </dt>
-                          <dd className="text-[#181614] truncate">{garment.fabric}</dd>
-                        </div>
-                        <div>
-                          <dt className="font-technical text-[10px] uppercase text-[#6D675F]">
-                            Formalidad
-                          </dt>
-                          <dd className="font-technical text-[#181614]">
-                            {garment.formality}/5 · {garment.fit}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      {garment.notes && (
-                        <p className="text-xs text-[#6D675F] mt-3 leading-relaxed">
-                          {garment.notes}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-[#EFECE5] flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        {garment.status === "consider_remove" && (
-                          <span className="font-technical text-[10px] uppercase px-2 py-0.5 bg-[#9E4B35]/10 text-[#9E4B35] rounded-sm">
-                            Revisar
-                          </span>
-                        )}
-                        {garment.weightSensitive && (
-                          <span className="font-technical text-[10px] uppercase px-2 py-0.5 bg-[#EFECE5] text-[#6D675F] rounded-sm">
-                            97→85 kg
-                          </span>
+                        <h4 className="font-editorial text-xl font-medium leading-snug text-[#141311]">
+                          {garment.name}
+                        </h4>
+                        {garment.notes && (
+                          <p className="text-xs text-[#6B655D] leading-relaxed line-clamp-2">
+                            {garment.notes}
+                          </p>
                         )}
                       </div>
+                    </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedGarmentId(garment.id);
-                          setActiveTab("graph");
-                        }}
-                        className="font-technical text-[11px] text-[#181614] underline underline-offset-4 hover:opacity-70"
-                      >
-                        {linksCount} conexiones →
-                      </button>
+                    <div className="px-4 py-3 border-t border-[#EFECE5] flex items-center justify-between gap-2">
+                      <span className="font-technical text-[10px] text-[#6B655D]">
+                        Formalidad {garment.formality}/5
+                      </span>
+                      {garment.subcategory !== "underwear" ? (
+                        <span className="font-technical text-[11px] text-[#141311] underline underline-offset-4">
+                          Ver combinaciones ({linksCount}) →
+                        </span>
+                      ) : (
+                        <span className="font-technical text-[10px] text-[#6B655D]">
+                          Base interior
+                        </span>
+                      )}
                     </div>
                   </article>
                 );
@@ -367,33 +483,50 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
           </section>
         )}
 
-        {/* TAB 2: COMPATIBILITY GRAPH & OUTFITS */}
+        {/* TAB 2: TRY-ON 360° & MIX & MATCH */}
+        {activeTab === "tryon" && (
+          <TryOnPanel
+            body={body}
+            garments={wardrobe.garments}
+            outfits={outfits}
+            tryOnLooks={initialState.tryOnLooks}
+            style={style}
+            initialCustomIds={tryOnCustomIds}
+            onBodySaved={async (updated) => {
+              setBody(updated);
+            }}
+          />
+        )}
+
+        {/* TAB 3: COMPATIBILITY GRAPH & OUTFITS */}
         {activeTab === "graph" && (
           <section className="space-y-8">
             <CompatibilityGraph
-              garments={state.wardrobe.garments}
-              connections={state.graph}
-              selectedId={selectedGarmentId}
-              onSelect={setSelectedGarmentId}
+              garments={wardrobe.garments}
+              connections={graph}
+              style={style}
+              selectedId={selectedGraphId}
+              onSelect={setSelectedGraphId}
+              onTryCombination={jumpToTryOnCombo}
             />
 
             <div>
-              <p className="font-technical text-[11px] uppercase tracking-[0.18em] text-[#6D675F]">
-                Combinaciones Óptimas ({state.outfits.length})
+              <p className="font-technical text-[11px] uppercase tracking-[0.18em] text-[#6B655D]">
+                Lookbook Completo ({outfits.length})
               </p>
               <h3 className="font-editorial text-3xl font-medium mt-0.5 mb-4">
-                Lookbook Generado del Armario
+                Combinaciones Óptimas Generadas
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {state.outfits.map((outfit) => (
+                {outfits.map((outfit) => (
                   <div
                     key={outfit.id}
-                    className="bg-[#FCFBF8] border border-[#E1DBD1] rounded-sm p-5 flex flex-col justify-between"
+                    className="bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-5 flex flex-col justify-between space-y-4"
                   >
                     <div>
                       <div className="flex items-baseline justify-between gap-2 mb-2">
-                        <span className="font-technical text-[10px] uppercase tracking-[0.15em] text-[#6D675F]">
+                        <span className="font-technical text-[10px] uppercase tracking-[0.15em] text-[#6B655D]">
                           {outfit.occasion}
                         </span>
                         <span className="font-technical text-xs font-medium text-[#455240]">
@@ -403,29 +536,36 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                       <h4 className="font-editorial text-xl font-medium mb-3">
                         {outfit.title}
                       </h4>
-                      <ul className="space-y-1.5 mb-4">
+                      <div className="grid grid-cols-3 gap-2">
                         {outfit.garmentIds.map((gid) => {
                           const g = garmentMap.get(gid);
                           if (!g) return null;
                           return (
-                            <li
-                              key={gid}
-                              className="flex items-center gap-2 text-xs text-[#181614]"
-                            >
-                              <span
-                                className="w-3 h-3 rounded-full border border-[#CFC8BC] shrink-0"
-                                style={{ backgroundColor: g.colorHex }}
-                              />
-                              <span className="truncate">{g.name}</span>
-                            </li>
+                            <div key={gid} className="space-y-1">
+                              {g.imageUrl && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={g.imageUrl}
+                                  alt={g.name}
+                                  className="w-full aspect-square object-cover rounded-sm border border-[#E5DFD5]"
+                                />
+                              )}
+                              <p className="text-[10px] text-[#6B655D] truncate">
+                                {g.name}
+                              </p>
+                            </div>
                           );
                         })}
-                      </ul>
+                      </div>
                     </div>
 
-                    <p className="text-xs text-[#6D675F] pt-3 border-t border-[#EFECE5]">
-                      {outfit.rationale}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => jumpToTryOnCombo(outfit.garmentIds)}
+                      className="w-full py-2 text-xs font-medium bg-[#F6F3EC] hover:bg-[#141311] hover:text-[#F6F3EC] border border-[#DDD7CD] rounded-sm transition-colors"
+                    >
+                      Probar en Armador →
+                    </button>
                   </div>
                 ))}
               </div>
@@ -433,12 +573,22 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
           </section>
         )}
 
-        {/* TAB 3: AUDIT (ELIMINATE / ADD) */}
+        {/* TAB 4: SHOPPING CRITIC WITH STORE CAMERA */}
+        {activeTab === "critic" && (
+          <ShoppingCriticPanel
+            garments={wardrobe.garments}
+            style={style}
+            body={body}
+            onSavedWishlist={refreshFromServer}
+          />
+        )}
+
+        {/* TAB 5: AUDIT */}
         {activeTab === "audit" && (
           <section className="space-y-6">
-            <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[#E1DBD1]">
+            <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[#E3DDD3]">
               <div>
-                <p className="font-technical text-[11px] uppercase tracking-[0.18em] text-[#6D675F]">
+                <p className="font-technical text-[11px] uppercase tracking-[0.18em] text-[#6B655D]">
                   Curaduría Activa · {activePreset?.name}
                 </p>
                 <h2 className="font-editorial text-3xl sm:text-4xl font-medium mt-0.5">
@@ -446,67 +596,68 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                 </h2>
               </div>
               <div className="text-right">
-                <p className="font-technical text-[10px] uppercase tracking-[0.16em] text-[#6D675F]">
+                <p className="font-technical text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
                   Salud del Cápsula
                 </p>
                 <p className="font-editorial text-4xl font-semibold leading-none">
-                  {state.audit.capsuleHealthScore}
-                  <span className="text-lg text-[#6D675F]">/100</span>
+                  {audit.capsuleHealthScore}
+                  <span className="text-lg text-[#6B655D]">/100</span>
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Eliminate */}
-              <div className="bg-[#FCFBF8] border border-[#E1DBD1] rounded-sm p-5 sm:p-6">
+              <div className="bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-5 sm:p-6">
                 <p className="font-technical text-[11px] uppercase tracking-[0.16em] text-[#9E4B35] mb-1">
-                  Depuración
+                  Depuración / Restauración
                 </p>
                 <h3 className="font-editorial text-2xl font-medium mb-4">
-                  Candidatas a Eliminar ({state.audit.eliminateCandidates.length})
+                  Revisar o Separar ({audit.eliminateCandidates.length})
                 </h3>
 
-                {state.audit.eliminateCandidates.length === 0 ? (
-                  <p className="text-sm text-[#6D675F]">
-                    Tu inventario activo está completamente alineado con tu estilo
-                    calibrado.
+                {audit.eliminateCandidates.length === 0 ? (
+                  <p className="text-sm text-[#6B655D]">
+                    Tu inventario activo está completamente alineado con tu estilo.
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {state.audit.eliminateCandidates.map((item) => (
+                    {audit.eliminateCandidates.map((item) => (
                       <div
                         key={item.garment.id}
-                        className="p-4 bg-[#F7F4EE] border border-[#E6E0D6] rounded-sm"
+                        className="p-3.5 bg-[#F6F3EC] border border-[#E5DFD5] rounded-sm flex items-start gap-3"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className="w-4 h-4 rounded-full border border-[#CFC8BC] shrink-0"
-                              style={{ backgroundColor: item.garment.colorHex }}
-                            />
-                            <h4 className="text-sm font-medium text-[#181614]">
+                        {item.garment.imageUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.garment.imageUrl}
+                            alt={item.garment.name}
+                            className="w-12 h-14 object-cover rounded-sm border border-[#DDD7CD] shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="text-sm font-medium text-[#141311]">
                               {item.garment.name}
                             </h4>
+                            <button
+                              type="button"
+                              onClick={() => handleArchiveGarment(item.garment.id)}
+                              className="font-technical text-[10px] uppercase px-2.5 py-1 bg-[#FDFCFA] hover:bg-[#9E4B35] hover:text-[#F6F3EC] border border-[#D8D1C5] rounded-sm transition-colors shrink-0"
+                            >
+                              Archivar
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleArchiveGarment(item.garment.id)}
-                            className="font-technical text-[10px] uppercase px-2.5 py-1 bg-[#FCFBF8] hover:bg-[#9E4B35] hover:text-[#F7F4EE] border border-[#D8D1C5] rounded-sm transition-colors shrink-0"
-                          >
-                            Archivar
-                          </button>
+                          <p className="text-xs text-[#6B655D] mt-1 leading-relaxed">
+                            {item.reason}
+                          </p>
                         </div>
-                        <p className="text-xs text-[#6D675F] mt-2 leading-relaxed">
-                          {item.reason}
-                        </p>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* Gaps / Add */}
-              <div className="bg-[#FCFBF8] border border-[#E1DBD1] rounded-sm p-5 sm:p-6">
+              <div className="bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-5 sm:p-6">
                 <p className="font-technical text-[11px] uppercase tracking-[0.16em] text-[#455240] mb-1">
                   Brechas de Alto Impacto
                 </p>
@@ -515,20 +666,20 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                 </h3>
 
                 <div className="space-y-3">
-                  {state.audit.gapRecommendations.map((gap, idx) => (
+                  {audit.gapRecommendations.map((gap, idx) => (
                     <div
                       key={idx}
-                      className="p-4 bg-[#F7F4EE] border border-[#E6E0D6] rounded-sm"
+                      className="p-4 bg-[#F6F3EC] border border-[#E5DFD5] rounded-sm"
                     >
                       <div className="flex items-start justify-between gap-2 mb-1.5">
-                        <h4 className="text-sm font-medium text-[#181614]">
+                        <h4 className="text-sm font-medium text-[#141311]">
                           {gap.title}
                         </h4>
                         <span
                           className={`inline-flex items-center gap-1 font-technical text-[10px] uppercase px-2 py-0.5 rounded-sm shrink-0 ${
                             gap.timing === "ahora"
-                              ? "bg-[#455240] text-[#F7F4EE]"
-                              : "bg-[#EFECE5] text-[#6D675F] border border-[#D8D1C5]"
+                              ? "bg-[#455240] text-[#F6F3EC]"
+                              : "bg-[#EFECE5] text-[#6B655D] border border-[#D8D1C5]"
                           }`}
                         >
                           {gap.timing === "ahora" ? (
@@ -542,10 +693,10 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                           )}
                         </span>
                       </div>
-                      <p className="text-xs font-medium text-[#181614] mb-1">
+                      <p className="text-xs font-medium text-[#141311] mb-1">
                         {gap.impact}
                       </p>
-                      <p className="text-xs text-[#6D675F] leading-relaxed">
+                      <p className="text-xs text-[#6B655D] leading-relaxed">
                         {gap.rationale}
                       </p>
                     </div>
@@ -556,36 +707,20 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
           </section>
         )}
 
-        {/* TAB 4: SHOPPING CRITIC */}
-        {activeTab === "critic" && (
-          <ShoppingCriticPanel
-            garments={state.wardrobe.garments}
-            style={state.style}
-            body={state.body}
-            onSavedWishlist={refreshState}
-          />
-        )}
-
-        {/* TAB 5: TRY-ON & BODY PROFILE */}
-        {activeTab === "tryon" && (
-          <TryOnPanel
-            body={state.body}
-            garments={state.wardrobe.garments}
-            outfits={state.outfits}
-            tryOnLooks={state.tryOnLooks}
-            onBodySaved={refreshState}
-          />
-        )}
-
         {/* TAB 6: STYLE CALIBRATOR */}
         {activeTab === "style" && (
-          <StyleCalibrator style={state.style} onSaved={refreshState} />
+          <StyleCalibrator
+            style={style}
+            onSaved={async (next) => {
+              setStyle(next);
+            }}
+          />
         )}
       </main>
 
       {/* Mobile Bottom Tab Bar */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FCFBF8]/95 backdrop-blur-sm border-t border-[#E1DBD1] px-2 py-1.5"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FDFCFA]/95 backdrop-blur-md border-t border-[#E3DDD3] px-2 py-1.5"
         aria-label="Navegación móvil"
       >
         <div className="grid grid-cols-6 gap-1">
@@ -598,7 +733,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex flex-col items-center justify-center py-1 rounded-sm transition-colors ${
-                  active ? "text-[#181614] font-semibold" : "text-[#6D675F]"
+                  active ? "text-[#141311] font-semibold" : "text-[#6B655D]"
                 }`}
               >
                 <Icon className="w-4 h-4 mb-0.5" />
@@ -609,28 +744,128 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
         </div>
       </nav>
 
+      {/* Garment Combination Drawer ("Elegir una prenda y ver combinaciones") */}
+      {inspectedGarment && (
+        <div
+          className="fixed inset-0 z-50 bg-[#141311]/55 backdrop-blur-[2px] flex justify-end"
+          onClick={() => setInspectedGarmentId(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-[#FDFCFA] h-full overflow-y-auto p-6 border-l border-[#E3DDD3] space-y-6 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#E3DDD3]">
+              <div>
+                <p className="font-technical text-[10px] uppercase tracking-[0.18em] text-[#6B655D]">
+                  {CATEGORY_LABELS[inspectedGarment.category]} · {inspectedGarment.size}
+                </p>
+                <h3 className="font-editorial text-2xl sm:text-3xl font-medium">
+                  {inspectedGarment.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectedGarmentId(null)}
+                className="p-1.5 text-[#6B655D] hover:text-[#141311]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {inspectedGarment.imageUrl && (
+              <div className="aspect-[4/4] w-full max-h-64 overflow-hidden rounded-sm border border-[#E5DFD5] bg-[#F6F3EC]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={inspectedGarment.imageUrl}
+                  alt={inspectedGarment.name}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            )}
+
+            <p className="text-xs text-[#6B655D] leading-relaxed">
+              {inspectedGarment.notes}
+            </p>
+
+            <div className="space-y-3">
+              <p className="font-technical text-[11px] uppercase tracking-[0.16em] text-[#141311]">
+                Combinaciones donde esta prenda encaja ({inspectedOutfits.length})
+              </p>
+
+              {inspectedOutfits.length === 0 ? (
+                <p className="text-xs text-[#9E4B35] bg-[#9E4B35]/5 border border-[#9E4B35]/20 p-3 rounded-sm">
+                  Esta prenda no tiene combinaciones fuertes bajo tu estilo activo.
+                </p>
+              ) : (
+                inspectedOutfits.map((o) => (
+                  <div
+                    key={o.id}
+                    className="p-3.5 bg-[#F6F3EC] border border-[#E5DFD5] rounded-sm space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium">{o.occasion}</span>
+                      <span className="font-technical text-[#455240] font-semibold">
+                        {o.score}% match
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {o.garmentIds.map((gid) => {
+                        const g = garmentMap.get(gid);
+                        if (!g) return null;
+                        return (
+                          <div key={gid} className="space-y-1">
+                            {g.imageUrl && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={g.imageUrl}
+                                alt={g.name}
+                                className="w-full aspect-square object-cover rounded-sm border border-[#DDD7CD]"
+                              />
+                            )}
+                            <p className="text-[10px] text-[#6B655D] truncate">
+                              {g.name}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => jumpToTryOnCombo(o.garmentIds)}
+                      className="w-full py-1.5 text-xs font-medium bg-[#141311] text-[#F6F3EC] rounded-sm hover:bg-[#2F2C28] transition-colors"
+                    >
+                      Probar esta combinación en Try-On →
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Add Garment Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-[#181614]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#141311]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
           <form
             onSubmit={handleAddGarment}
-            className="w-full max-w-md bg-[#FCFBF8] border border-[#E1DBD1] rounded-sm p-6 space-y-4 shadow-xl"
+            className="w-full max-w-md bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-6 space-y-4 shadow-xl"
           >
-            <div className="flex items-center justify-between border-b border-[#E1DBD1] pb-3">
+            <div className="flex items-center justify-between border-b border-[#E3DDD3] pb-3">
               <h3 className="font-editorial text-2xl font-medium">
                 Añadir Prenda Manual
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="p-1 text-[#6D675F] hover:text-[#181614]"
+                className="p-1 text-[#6B655D] hover:text-[#141311]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+              <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                 Nombre
               </label>
               <input
@@ -638,14 +873,14 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="Ej. Sweater Merino Cuello Redondo"
-                className="w-full px-3 py-2 text-sm bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm"
+                placeholder="Ej. Sobrecamisa Lana Merino Marino"
+                className="w-full px-3 py-2 text-sm bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+                <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                   Categoría
                 </label>
                 <select
@@ -653,7 +888,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                   onChange={(e) =>
                     setNewCategory(e.target.value as Garment["category"])
                   }
-                  className="w-full px-3 py-2 text-sm bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm"
+                  className="w-full px-3 py-2 text-sm bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm"
                 >
                   <option value="top">Top</option>
                   <option value="bottom">Pantalón</option>
@@ -663,43 +898,43 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                 </select>
               </div>
               <div>
-                <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+                <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                   Subcategoría
                 </label>
                 <input
                   type="text"
                   value={newSubcategory}
                   onChange={(e) => setNewSubcategory(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm"
+                  className="w-full px-3 py-2 text-sm bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+                <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                   Color
                 </label>
                 <input
                   type="text"
                   value={newColor}
                   onChange={(e) => setNewColor(e.target.value)}
-                  className="w-full px-2.5 py-2 text-sm bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm"
+                  className="w-full px-2.5 py-2 text-sm bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm"
                 />
               </div>
               <div>
-                <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+                <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                   Muestra
                 </label>
                 <input
                   type="color"
                   value={newHex}
                   onChange={(e) => setNewHex(e.target.value)}
-                  className="w-full h-[38px] p-1 bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm cursor-pointer"
+                  className="w-full h-[38px] p-1 bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm cursor-pointer"
                 />
               </div>
               <div>
-                <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+                <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                   Familia
                 </label>
                 <select
@@ -707,7 +942,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                   onChange={(e) =>
                     setNewColorFamily(e.target.value as Garment["colorFamily"])
                   }
-                  className="w-full px-2 py-2 text-sm bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm"
+                  className="w-full px-2 py-2 text-sm bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm"
                 >
                   <option value="neutral">Neutro</option>
                   <option value="dark_neutral">Oscuro</option>
@@ -721,29 +956,29 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+                <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                   Tejido
                 </label>
                 <input
                   type="text"
                   value={newFabric}
                   onChange={(e) => setNewFabric(e.target.value)}
-                  className="w-full px-2.5 py-2 text-sm bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm"
+                  className="w-full px-2.5 py-2 text-sm bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm"
                 />
               </div>
               <div>
-                <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+                <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                   Talla
                 </label>
                 <input
                   type="text"
                   value={newSize}
                   onChange={(e) => setNewSize(e.target.value)}
-                  className="w-full px-2.5 py-2 text-sm bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm"
+                  className="w-full px-2.5 py-2 text-sm bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm"
                 />
               </div>
               <div>
-                <label className="block font-technical text-[10px] uppercase text-[#6D675F] mb-1">
+                <label className="block font-technical text-[10px] uppercase text-[#6B655D] mb-1">
                   Formalidad
                 </label>
                 <input
@@ -752,7 +987,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                   max={5}
                   value={newFormality}
                   onChange={(e) => setNewFormality(Number(e.target.value))}
-                  className="w-full px-2.5 py-2 text-sm bg-[#F7F4EE] border border-[#DDD7CD] rounded-sm"
+                  className="w-full px-2.5 py-2 text-sm bg-[#F6F3EC] border border-[#DDD7CD] rounded-sm"
                 />
               </div>
             </div>
@@ -761,14 +996,14 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="px-4 py-2 text-xs text-[#6D675F] hover:text-[#181614]"
+                className="px-4 py-2 text-xs text-[#6B655D] hover:text-[#141311]"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={savingGarment}
-                className="px-5 py-2 bg-[#181614] hover:bg-[#2F2C28] text-[#F7F4EE] text-xs font-medium rounded-sm"
+                className="px-5 py-2 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] text-xs font-medium rounded-sm"
               >
                 {savingGarment ? "Guardando…" : "Guardar prenda"}
               </button>

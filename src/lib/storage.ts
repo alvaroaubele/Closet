@@ -19,8 +19,19 @@ async function readJson<T>(filename: string): Promise<T> {
 }
 
 async function writeJson(filename: string, data: unknown): Promise<void> {
+  if (process.env.VERCEL === "1") {
+    // Vercel serverless filesystem is read-only; client hybrid store persists mutations in browser
+    return;
+  }
   const filePath = path.join(DATA_DIR, filename);
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2) + "\n", "utf-8");
+  try {
+    await fs.writeFile(filePath, JSON.stringify(data, null, 2) + "\n", "utf-8");
+  } catch (err: unknown) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code !== "EROFS" && code !== "EACCES") {
+      throw err;
+    }
+  }
 }
 
 export async function getWardrobe(): Promise<WardrobeFile> {
@@ -84,11 +95,18 @@ export async function getDriveConfig(): Promise<DriveConfig> {
   return readJson<DriveConfig>("drive-config.json");
 }
 
+export interface TryOnAngle {
+  deg: number;
+  label: string;
+  imagePath: string;
+}
+
 export interface TryOnLook {
   id: string;
   title: string;
   garmentIds: string[];
   imagePath: string;
+  angles?: TryOnAngle[];
   occasion: string;
   season: string;
   notes: string;

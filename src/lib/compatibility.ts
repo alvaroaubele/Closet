@@ -250,7 +250,83 @@ export function generateOutfits(
     }
   }
 
-  return outfits.sort((a, b) => b.score - a.score).slice(0, 12);
+  return outfits.sort((a, b) => b.score - a.score).slice(0, 16);
+}
+
+export function getOutfitsForGarment(
+  garmentId: string,
+  garments: Garment[],
+  style: StyleProfile
+): OutfitCombination[] {
+  const target = garments.find((g) => g.id === garmentId);
+  if (!target || target.subcategory === "underwear") return [];
+
+  // Temporarily treat the inspected garment as active so user can also explore combinations for any item
+  const pool = garments.map((g) =>
+    g.id === garmentId ? { ...g, status: "active" as const } : g
+  );
+  const all = generateOutfits(pool, style);
+  return all.filter((o) => o.garmentIds.includes(garmentId)).slice(0, 6);
+}
+
+export interface CustomComboEvaluation {
+  score: number;
+  verdict: "Excelente" | "Coherente" | "Forzado";
+  reasons: string[];
+  warnings: string[];
+}
+
+export function scoreCustomCombination(
+  selected: Garment[],
+  style: StyleProfile
+): CustomComboEvaluation {
+  if (selected.length < 2) {
+    return {
+      score: 100,
+      verdict: "Excelente",
+      reasons: ["Selecciona al menos 2 prendas para evaluar la sinergia completa."],
+      warnings: [],
+    };
+  }
+
+  let total = 0;
+  let pairs = 0;
+  const reasons = new Set<string>();
+  const warnings: string[] = [];
+
+  for (let i = 0; i < selected.length; i++) {
+    for (let j = i + 1; j < selected.length; j++) {
+      const pair = scoreGarmentPair(selected[i], selected[j], style);
+      if (pair) {
+        total += pair.score;
+        pairs++;
+        if (pair.reasons[0]) reasons.add(pair.reasons[0]);
+      } else {
+        warnings.push(
+          `${selected[i].name} y ${selected[j].name} no comparten temporada o categoría complementaria.`
+        );
+      }
+    }
+  }
+
+  for (const g of selected) {
+    if (g.pattern === "graphic" && style.sliders.minimalism >= 75) {
+      warnings.push(`"${g.name}" tiene gráfico/logo visible que rompe el minimalismo.`);
+    }
+    if (g.condition === "worn") {
+      warnings.push(`"${g.name}" muestra desgaste visible; conviene restaurar antes de usar.`);
+    }
+  }
+
+  const score = pairs > 0 ? Math.round(total / pairs) : 50;
+  const verdict = score >= 80 ? "Excelente" : score >= 65 ? "Coherente" : "Forzado";
+
+  return {
+    score,
+    verdict,
+    reasons: Array.from(reasons).slice(0, 3),
+    warnings: warnings.slice(0, 3),
+  };
 }
 
 export interface AuditReport {

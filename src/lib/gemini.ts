@@ -8,14 +8,20 @@ import type {
 } from "./schema";
 import { evaluateCandidateLocally } from "./compatibility";
 
+export interface MultimodalCandidateInput extends ShoppingCandidateInput {
+  imageBase64?: string;
+  imageMimeType?: string;
+}
+
 /**
- * Gemini 4 Neon client calibrated per Google Ecosystem best practices:
+ * Gemini 4 Neon multimodal client calibrated per Google Ecosystem best practices:
+ * - Supports live mobile camera photos (base64 inlineData) in retail stores
  * - No deprecated sampling params (temperature, top_p, top_k omitted)
  * - maxOutputTokens >= 32768 to avoid hidden thinking token starvation
  * - Strict responseSchema for deterministic JSON output
  */
 export async function critiqueCandidateWithGemini(
-  candidate: ShoppingCandidateInput,
+  candidate: MultimodalCandidateInput,
   wardrobe: Garment[],
   style: StyleProfile,
   body: BodyProfile
@@ -28,21 +34,58 @@ export async function critiqueCandidateWithGemini(
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const prompt = [
-      "Eres un estilista personal experto en armarios cápsula masculinos y curaduría minimalista.",
+    const promptText = [
+      "Eres un estilista personal experto en armarios cápsula masculinos y curaduría minimalista (estética COS / Mr Porter / Loro Piana).",
       "Evalúa si la prenda candidata hace sentido estratégico dentro del armario real del usuario.",
+      candidate.imageBase64
+        ? "Se adjunta una foto real tomada en tienda u online: analiza el color real, caída, textura, logos y nivel de formalidad directamente de la imagen."
+        : "",
       "",
       `PERFIL CORPORAL: ${JSON.stringify(body)}`,
       `PERFIL DE ESTILO ACTIVO: ${JSON.stringify(style)}`,
-      `INVENTARIO ACTUAL: ${JSON.stringify(wardrobe.map((g) => ({ id: g.id, name: g.name, category: g.category, subcategory: g.subcategory, color: g.primaryColor, formality: g.formality, status: g.status })))}`,
-      `PRENDA CANDIDATA: ${JSON.stringify(candidate)}`,
+      `INVENTARIO ACTUAL: ${JSON.stringify(
+        wardrobe
+          .filter((g) => g.subcategory !== "underwear")
+          .map((g) => ({
+            id: g.id,
+            name: g.name,
+            category: g.category,
+            subcategory: g.subcategory,
+            color: g.primaryColor,
+            formality: g.formality,
+            status: g.status,
+          }))
+      )}`,
+      `DATOS CANDIDATA: ${JSON.stringify({
+        name: candidate.name,
+        category: candidate.category,
+        primaryColor: candidate.primaryColor,
+        colorFamily: candidate.colorFamily,
+        pattern: candidate.pattern,
+        formality: candidate.formality,
+        notes: candidate.notes,
+      })}`,
       "",
-      "Responde en español, directo, crítico y honesto. Considera la estatura (1.88 m) y la bajada de peso activa (97 kg -> 85 kg).",
-    ].join("\n");
+      "Responde en español, directo, crítico y honesto. Considera la estatura (1.88 m, largo de torso) y la bajada de peso activa (97 kg -> 85 kg).",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const contents = candidate.imageBase64
+      ? [
+          {
+            inlineData: {
+              mimeType: candidate.imageMimeType || "image/jpeg",
+              data: candidate.imageBase64,
+            },
+          },
+          { text: promptText },
+        ]
+      : promptText;
 
     const response = await ai.models.generateContent({
       model: "gemini-4-neon",
-      contents: prompt,
+      contents,
       config: {
         maxOutputTokens: 32768,
         responseMimeType: "application/json",
