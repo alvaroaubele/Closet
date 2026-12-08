@@ -18,6 +18,13 @@ const CATEGORY_LABELS: Record<Garment["category"], string> = {
   accessory: "Accesorio",
 };
 
+const GRAPH_WIDTH = 680;
+const GRAPH_HEIGHT = 400;
+const GRAPH_CX = GRAPH_WIDTH / 2;
+const GRAPH_CY = GRAPH_HEIGHT / 2;
+const GRAPH_RX = 240;
+const GRAPH_RY = 140;
+
 export function CompatibilityGraph({
   garments,
   connections,
@@ -29,12 +36,12 @@ export function CompatibilityGraph({
     [garments]
   );
 
-  const width = 680;
-  const height = 400;
-  const cx = width / 2;
-  const cy = height / 2;
-  const rx = 240;
-  const ry = 140;
+  const width = GRAPH_WIDTH;
+  const height = GRAPH_HEIGHT;
+  const cx = GRAPH_CX;
+  const cy = GRAPH_CY;
+  const rx = GRAPH_RX;
+  const ry = GRAPH_RY;
 
   const nodes = useMemo(() => {
     const n = activeGarments.length;
@@ -42,8 +49,8 @@ export function CompatibilityGraph({
       const angle = (idx / Math.max(1, n)) * Math.PI * 2 - Math.PI / 2;
       return {
         garment: g,
-        x: cx + Math.cos(angle) * rx,
-        y: cy + Math.sin(angle) * ry,
+        x: GRAPH_CX + Math.cos(angle) * GRAPH_RX,
+        y: GRAPH_CY + Math.sin(angle) * GRAPH_RY,
       };
     });
   }, [activeGarments]);

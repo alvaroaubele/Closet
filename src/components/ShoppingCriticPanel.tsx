@@ -2,7 +2,20 @@
 
 import { useState } from "react";
 import { Check, AlertTriangle, X, Sparkles, Upload } from "lucide-react";
-import type { CritiqueResult, ShoppingCandidateInput } from "@/lib/schema";
+import type {
+  BodyProfile,
+  CritiqueResult,
+  Garment,
+  ShoppingCandidateInput,
+  StyleProfile,
+} from "@/lib/schema";
+import { evaluateCandidateLocally } from "@/lib/compatibility";
+
+interface ShoppingCriticPanelProps {
+  garments: Garment[];
+  style: StyleProfile;
+  body: BodyProfile;
+}
 
 const QUICK_EXAMPLES: { label: string; data: ShoppingCandidateInput }[] = [
   {
@@ -58,7 +71,11 @@ const QUICK_EXAMPLES: { label: string; data: ShoppingCandidateInput }[] = [
   },
 ];
 
-export function ShoppingCriticPanel() {
+export function ShoppingCriticPanel({
+  garments,
+  style,
+  body,
+}: ShoppingCriticPanelProps) {
   const [form, setForm] = useState<ShoppingCandidateInput>(QUICK_EXAMPLES[0].data);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -73,8 +90,13 @@ export function ShoppingCriticPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
       const data = (await res.json()) as CritiqueResult;
       setResult(data);
+    } catch {
+      setResult(evaluateCandidateLocally(form, garments, style, body));
     } finally {
       setLoading(false);
     }

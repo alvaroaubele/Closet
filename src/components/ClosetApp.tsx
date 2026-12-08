@@ -160,11 +160,11 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
       {/* Top Editorial Header */}
       <header className="sticky top-0 z-30 bg-[#F7F4EE]/95 backdrop-blur-sm border-b border-[#E1DBD1]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-baseline gap-3">
-            <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight text-[#181614]">
+          <div className="flex items-baseline gap-3 shrink-0">
+            <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight text-[#181614] whitespace-nowrap">
               Closet Atelier
             </h1>
-            <span className="hidden sm:inline font-technical text-[10px] uppercase tracking-[0.18em] text-[#6D675F]">
+            <span className="hidden lg:inline font-technical text-[10px] uppercase tracking-[0.18em] text-[#6D675F] whitespace-nowrap">
               {activePreset?.name ?? "Smart-Casual"}
             </span>
           </div>
@@ -177,7 +177,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                   key={tab.key}
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-sm whitespace-nowrap transition-colors ${
                     active
                       ? "bg-[#181614] text-[#F7F4EE]"
                       : "text-[#6D675F] hover:text-[#181614] hover:bg-[#EFECE5]"
@@ -192,7 +192,7 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#181614] hover:bg-[#2F2C28] text-[#F7F4EE] text-xs font-medium rounded-sm transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#181614] hover:bg-[#2F2C28] text-[#F7F4EE] text-xs font-medium rounded-sm whitespace-nowrap transition-colors shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Prenda</span>
@@ -556,7 +556,13 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
         )}
 
         {/* TAB 4: SHOPPING CRITIC */}
-        {activeTab === "critic" && <ShoppingCriticPanel />}
+        {activeTab === "critic" && (
+          <ShoppingCriticPanel
+            garments={state.wardrobe.garments}
+            style={state.style}
+            body={state.body}
+          />
+        )}
 
         {/* TAB 5: TRY-ON & BODY PROFILE */}
         {activeTab === "tryon" && (
