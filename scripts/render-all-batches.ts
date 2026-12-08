@@ -1,10 +1,7 @@
 #!/usr/bin/env npx tsx
 /**
- * Batch Studio Renderer for Closet Atelier.
- * Renders real, head-to-toe studio photographs for all active Batch 1 & Batch 2
- * garments (real shoes: Chukka, Renzo Costa, Derby Cognac, Adidas Superstar;
- * real chinos: Beige Arena, Verde Pizarra; real tees: Negra, Blanca, Salvia)
- * using GEMINI_API_KEY and updates data/tryon-looks.json.
+ * Batch Studio Renderer for Closet Atelier (gemini-3.1-flash-image, 3:4 full-body).
+ * Skips already-rendered looks on disk so zero quota is wasted.
  */
 import { promises as fs } from "fs";
 import path from "path";
@@ -20,49 +17,13 @@ interface RenderTarget {
   id: string;
   filename: string;
   title: string;
-  garmentIds: [string, string, string]; // [topId, bottomId, shoeId]
+  garmentIds: [string, string, string];
   occasion: string;
   season: string;
   notes: string;
 }
 
 const TARGETS: RenderTarget[] = [
-  {
-    id: "tryon-black-slate-nautico",
-    filename: "black-slate-nautico.jpg",
-    title: "Smart-Casual · Polera Negra + Chino Verde Pizarra + Náutico Renzo Costa",
-    garmentIds: ["b1-08", "b1-09", "b2-03"],
-    occasion: "Smart-Casual Diario / Tarde",
-    season: "Primavera · Verano · Otoño",
-    notes: "Tus Náuticos Renzo Costa de gamuza taupe equilibran el chino verde pizarra con la polera negra Uniqlo.",
-  },
-  {
-    id: "tryon-white-beige-nautico",
-    filename: "white-beige-nautico.jpg",
-    title: "Verano Limpio · Polera Blanca + Chino Beige Arena + Náutico Renzo Costa",
-    garmentIds: ["b1-05", "b1-10", "b2-03"],
-    occasion: "Verano Elegante / Terraza",
-    season: "Primavera · Verano",
-    notes: "Paleta luminosa de verano con tus Náuticos Renzo Costa reales.",
-  },
-  {
-    id: "tryon-sage-slate-superstar",
-    filename: "sage-slate-superstar.jpg",
-    title: "Tonal Urbano · Polera Salvia + Chino Verde Pizarra + Adidas Superstar",
-    garmentIds: ["b1-04", "b1-09", "b2-05"],
-    occasion: "Casual Limpio / Fin de Semana",
-    season: "Primavera · Verano · Otoño",
-    notes: "Armonía tonal en verdes con tus Adidas Superstar blancas con rayas negras.",
-  },
-  {
-    id: "tryon-white-slate-chukka",
-    filename: "white-slate-chukka.jpg",
-    title: "Otoño Minimal · Polera Blanca + Chino Verde Pizarra + Chukka Espresso",
-    garmentIds: ["b1-05", "b1-09", "b2-01"],
-    occasion: "Smart-Casual Oficina / Cena",
-    season: "Otoño · Invierno · Primavera",
-    notes: "Tus Botines Chukka Espresso elevan la combinación fresca de blanco y verde pizarra.",
-  },
   {
     id: "tryon-black-beige-derby",
     filename: "black-beige-derby.jpg",
@@ -80,6 +41,60 @@ const TARGETS: RenderTarget[] = [
     occasion: "Casual Diario / Viaje",
     season: "Primavera · Verano",
     notes: "Básico atemporal luminoso con tus Adidas Superstar reales.",
+  },
+  {
+    id: "tryon-polo-cream-navy-nautico",
+    filename: "polo-cream-navy-nautico.jpg",
+    title: "Smart-Casual Top · Polo Crema Acanalado + Pantalón Azul Marino + Náutico",
+    garmentIds: ["b3-14", "b3-06", "b2-03"],
+    occasion: "Smart-Casual / Cena / Oficina Verano",
+    season: "Primavera · Verano · Otoño",
+    notes: "Una de tus mejores combinaciones: textura acanalada crema, base azul marino limpia y Náuticos Renzo Costa.",
+  },
+  {
+    id: "tryon-shirt-white-charcoal-derby",
+    filename: "shirt-white-charcoal-derby.jpg",
+    title: "Oficina Verano · Camisa Blanca RL + Chino Gris Carbón Dockers + Derby Cognac",
+    garmentIds: ["b3-16", "b3-04", "b2-04"],
+    occasion: "Oficina / Reunión / Evento Smart",
+    season: "Primavera · Verano · Otoño",
+    notes: "El chino carbón Dockers + camisa blanca Polo RL y Derby Cognac definen tu rango más formal.",
+  },
+  {
+    id: "tryon-polo-white-linen-nautico",
+    filename: "polo-white-linen-nautico.jpg",
+    title: "Resort Minimal · Polo Blanco Texturizado + Pantalón Lino Salvia + Náutico",
+    garmentIds: ["b3-08", "b3-02", "b2-03"],
+    occasion: "Verano / Terraza / Fin de Semana",
+    season: "Primavera · Verano",
+    notes: "El lino con cordón verde salvia acompaña perfecto tu transición 97 → 85 kg con estética relajada de lujo.",
+  },
+  {
+    id: "tryon-striped-navy-chukka",
+    filename: "striped-navy-chukka.jpg",
+    title: "Entretiempo · Polera Rayas Salvia RL + Chino Marino + Chukka Espresso",
+    garmentIds: ["b3-07", "b3-11", "b2-01"],
+    occasion: "Smart-Casual Diario / Entretiempo",
+    season: "Primavera · Otoño",
+    notes: "Rayas sobrias Polo RL equilibradas con chino azul marino y tus Botines Chukka Espresso.",
+  },
+  {
+    id: "tryon-salmon-navy-superstar",
+    filename: "salmon-navy-superstar.jpg",
+    title: "Verano Cálido · Polera Salmón + Pantalón Marino + Adidas Superstar",
+    garmentIds: ["b3-03", "b3-06", "b2-05"],
+    occasion: "Casual Urbano / Tarde de Verano",
+    season: "Primavera · Verano",
+    notes: "El salmón empolvado potencia tu piel tostada de verano anclado por el azul marino.",
+  },
+  {
+    id: "tryon-hoodie-charcoal-superstar",
+    filename: "hoodie-charcoal-superstar.jpg",
+    title: "Capas Casual · Polerón Cierre Gris + Chino Carbón Dockers + Superstar",
+    garmentIds: ["b3-19", "b3-04", "b2-05"],
+    occasion: "Viaje / Casual Fin de Semana",
+    season: "Otoño · Invierno · Primavera",
+    notes: "Escala monocromática en grises con tu polerón abierto sobre polera blanca y Adidas Superstar.",
   },
 ];
 
@@ -102,11 +117,19 @@ async function main() {
 
   for (const target of TARGETS) {
     const outPath = path.join(TRYON_DIR, target.filename);
+    try {
+      await fs.access(outPath);
+      console.log(`↷ Ya existe ${target.filename}, omitiendo.`);
+      continue;
+    } catch {
+      // render it
+    }
+
     const items = target.garmentIds
       .map((id) => gMap.get(id))
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-    console.log(`Renderizando ${target.id} (${items.map((i) => i.name).join(" + ")})…`);
+    console.log(`Renderizando ${target.id}…`);
 
     const parts: Array<
       { inlineData: { mimeType: string; data: string } } | { text: string }
@@ -133,7 +156,7 @@ async function main() {
     parts.push({
       text: [
         "Full-body solo editorial fashion studio portrait (FRONT VIEW, 3:4 portrait) of the EXACT tall 188cm man from Image 1.",
-        `Dress him in these EXACT garments from the attached reference photos: Top = ${items[0]?.name} (${items[0]?.primaryColor}), Trousers = ${items[1]?.name} (${items[1]?.primaryColor}), Footwear = ${items[2]?.name} (${items[2]?.primaryColor}).`,
+        `Dress him in these EXACT garments from the attached reference photos: Top/Layer = ${items[0]?.name} (${items[0]?.primaryColor}), Trousers = ${items[1]?.name} (${items[1]?.primaryColor}), Footwear = ${items[2]?.name} (${items[2]?.primaryColor}).`,
         "CRITICAL: Keep his EXACT face, black hair, hands, posture, full-body framing from head to shoes (BOTH SHOES COMPLETELY VISIBLE ON THE FLOOR, do NOT zoom in or crop legs), and seamless warm alabaster studio backdrop (#F4F1EB). COS / Mr Porter lookbook photography, no text.",
       ].join(" "),
     });
@@ -178,7 +201,7 @@ async function main() {
     JSON.stringify(Array.from(looksById.values()), null, 2) + "\n",
     "utf-8"
   );
-  console.log("Actualizado data/tryon-looks.json exitosamente.");
+  console.log(`\nTotal renders en data/tryon-looks.json: ${looksById.size}`);
 }
 
 main().catch((err) => {

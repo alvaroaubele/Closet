@@ -2,13 +2,33 @@
   {
     "id": "tryon-black-beige-chukka",
     "title": "Signature 360° · Polera Negra + Chino Beige + Chukka Espresso",
-    "garmentIds": ["b1-08", "b1-10", "b2-01"],
+    "garmentIds": [
+      "b1-08",
+      "b1-10",
+      "b2-01"
+    ],
     "imagePath": "/images/tryon/chukka-0.jpg",
     "angles": [
-      { "deg": 0, "label": "Frente 0°", "imagePath": "/images/tryon/chukka-0.jpg" },
-      { "deg": 90, "label": "Perfil Der. 90°", "imagePath": "/images/tryon/chukka-90.jpg" },
-      { "deg": 180, "label": "Espalda 180°", "imagePath": "/images/tryon/chukka-180.jpg" },
-      { "deg": 270, "label": "Perfil Izq. 270°", "imagePath": "/images/tryon/chukka-270.jpg" }
+      {
+        "deg": 0,
+        "label": "Frente 0°",
+        "imagePath": "/images/tryon/chukka-0.jpg"
+      },
+      {
+        "deg": 90,
+        "label": "Perfil Der. 90°",
+        "imagePath": "/images/tryon/chukka-90.jpg"
+      },
+      {
+        "deg": 180,
+        "label": "Espalda 180°",
+        "imagePath": "/images/tryon/chukka-180.jpg"
+      },
+      {
+        "deg": 270,
+        "label": "Perfil Izq. 270°",
+        "imagePath": "/images/tryon/chukka-270.jpg"
+      }
     ],
     "occasion": "Smart-Casual Elevado / Cena / Oficina",
     "season": "Otoño · Invierno · Primavera",
@@ -17,7 +37,11 @@
   {
     "id": "tryon-black-slate-nautico",
     "title": "Smart-Casual · Polera Negra + Chino Verde Pizarra + Náutico Renzo Costa",
-    "garmentIds": ["b1-08", "b1-09", "b2-03"],
+    "garmentIds": [
+      "b1-08",
+      "b1-09",
+      "b2-03"
+    ],
     "imagePath": "/images/tryon/black-slate-nautico.jpg",
     "occasion": "Smart-Casual Diario / Tarde",
     "season": "Primavera · Verano · Otoño",
@@ -26,7 +50,11 @@
   {
     "id": "tryon-white-beige-nautico",
     "title": "Verano Limpio · Polera Blanca + Chino Beige Arena + Náutico Renzo Costa",
-    "garmentIds": ["b1-05", "b1-10", "b2-03"],
+    "garmentIds": [
+      "b1-05",
+      "b1-10",
+      "b2-03"
+    ],
     "imagePath": "/images/tryon/white-beige-nautico.jpg",
     "occasion": "Verano Elegante / Terraza",
     "season": "Primavera · Verano",
@@ -35,7 +63,11 @@
   {
     "id": "tryon-sage-slate-superstar",
     "title": "Tonal Urbano · Polera Salvia + Chino Verde Pizarra + Adidas Superstar",
-    "garmentIds": ["b1-04", "b1-09", "b2-05"],
+    "garmentIds": [
+      "b1-04",
+      "b1-09",
+      "b2-05"
+    ],
     "imagePath": "/images/tryon/sage-slate-superstar.jpg",
     "occasion": "Casual Limpio / Fin de Semana",
     "season": "Primavera · Verano · Otoño",
@@ -44,7 +76,11 @@
   {
     "id": "tryon-white-slate-chukka",
     "title": "Otoño Minimal · Polera Blanca + Chino Verde Pizarra + Chukka Espresso",
-    "garmentIds": ["b1-05", "b1-09", "b2-01"],
+    "garmentIds": [
+      "b1-05",
+      "b1-09",
+      "b2-01"
+    ],
     "imagePath": "/images/tryon/white-slate-chukka.jpg",
     "occasion": "Smart-Casual Oficina / Cena",
     "season": "Otoño · Invierno · Primavera",
@@ -53,7 +89,11 @@
   {
     "id": "tryon-white-slate",
     "title": "Limpio Urbano · Polera Blanca + Chino Verde Pizarra + Sneaker Blanca",
-    "garmentIds": ["b1-05", "b1-09", "b2-05"],
+    "garmentIds": [
+      "b1-05",
+      "b1-09",
+      "b2-05"
+    ],
     "imagePath": "/images/tryon/white-slate.jpg",
     "occasion": "Smart-Casual Diario / Fin de Semana",
     "season": "Todo el año",
@@ -62,10 +102,118 @@
   {
     "id": "tryon-white-beige",
     "title": "Cápsula Verano · Polera Blanca + Chino Beige Arena + Sneaker Blanca",
-    "garmentIds": ["b1-05", "b1-10", "b2-05"],
+    "garmentIds": [
+      "b1-05",
+      "b1-10",
+      "b2-05"
+    ],
     "imagePath": "/images/tryon/white-beige.jpg",
     "occasion": "Verano Elegante / Viaje",
     "season": "Primavera · Verano",
     "notes": "Paleta luminosa ideal con piel tostada en verano."
+  },
+  {
+    "id": "tryon-black-beige-derby",
+    "title": "Elegante Pulido · Polera Negra + Chino Beige Arena + Derby Cognac",
+    "garmentIds": [
+      "b1-08",
+      "b1-10",
+      "b2-04"
+    ],
+    "imagePath": "/images/tryon/black-beige-derby.jpg",
+    "occasion": "Smart-Casual Elevado / Oficina",
+    "season": "Todo el año",
+    "notes": "Tus Derby formales cuero cognac aportan estructura y calidez al chino arena."
+  },
+  {
+    "id": "tryon-white-beige-superstar",
+    "title": "Casual Cápsula · Polera Blanca + Chino Beige Arena + Adidas Superstar",
+    "garmentIds": [
+      "b1-05",
+      "b1-10",
+      "b2-05"
+    ],
+    "imagePath": "/images/tryon/white-beige-superstar.jpg",
+    "occasion": "Casual Diario / Viaje",
+    "season": "Primavera · Verano",
+    "notes": "Básico atemporal luminoso con tus Adidas Superstar reales."
+  },
+  {
+    "id": "tryon-polo-cream-navy-nautico",
+    "title": "Smart-Casual Top · Polo Crema Acanalado + Pantalón Azul Marino + Náutico",
+    "garmentIds": [
+      "b3-14",
+      "b3-06",
+      "b2-03"
+    ],
+    "imagePath": "/images/tryon/polo-cream-navy-nautico.jpg",
+    "occasion": "Smart-Casual / Cena / Oficina Verano",
+    "season": "Primavera · Verano · Otoño",
+    "notes": "Una de tus mejores combinaciones: textura acanalada crema, base azul marino limpia y Náuticos Renzo Costa."
+  },
+  {
+    "id": "tryon-shirt-white-charcoal-derby",
+    "title": "Oficina Verano · Camisa Blanca RL + Chino Gris Carbón Dockers + Derby Cognac",
+    "garmentIds": [
+      "b3-16",
+      "b3-04",
+      "b2-04"
+    ],
+    "imagePath": "/images/tryon/shirt-white-charcoal-derby.jpg",
+    "occasion": "Oficina / Reunión / Evento Smart",
+    "season": "Primavera · Verano · Otoño",
+    "notes": "El chino carbón Dockers + camisa blanca Polo RL y Derby Cognac definen tu rango más formal."
+  },
+  {
+    "id": "tryon-polo-white-linen-nautico",
+    "title": "Resort Minimal · Polo Blanco Texturizado + Pantalón Lino Salvia + Náutico",
+    "garmentIds": [
+      "b3-08",
+      "b3-02",
+      "b2-03"
+    ],
+    "imagePath": "/images/tryon/polo-white-linen-nautico.jpg",
+    "occasion": "Verano / Terraza / Fin de Semana",
+    "season": "Primavera · Verano",
+    "notes": "El lino con cordón verde salvia acompaña perfecto tu transición 97 → 85 kg con estética relajada de lujo."
+  },
+  {
+    "id": "tryon-striped-navy-chukka",
+    "title": "Entretiempo · Polera Rayas Salvia RL + Chino Marino + Chukka Espresso",
+    "garmentIds": [
+      "b3-07",
+      "b3-11",
+      "b2-01"
+    ],
+    "imagePath": "/images/tryon/striped-navy-chukka.jpg",
+    "occasion": "Smart-Casual Diario / Entretiempo",
+    "season": "Primavera · Otoño",
+    "notes": "Rayas sobrias Polo RL equilibradas con chino azul marino y tus Botines Chukka Espresso."
+  },
+  {
+    "id": "tryon-salmon-navy-superstar",
+    "title": "Verano Cálido · Polera Salmón + Pantalón Marino + Adidas Superstar",
+    "garmentIds": [
+      "b3-03",
+      "b3-06",
+      "b2-05"
+    ],
+    "imagePath": "/images/tryon/salmon-navy-superstar.jpg",
+    "occasion": "Casual Urbano / Tarde de Verano",
+    "season": "Primavera · Verano",
+    "notes": "El salmón empolvado potencia tu piel tostada de verano anclado por el azul marino."
+  },
+  {
+    "id": "tryon-hoodie-charcoal-superstar",
+    "title": "Capas Casual · Polerón Cierre Gris + Chino Carbón Dockers + Superstar",
+    "garmentIds": [
+      "b3-19",
+      "b3-04",
+      "b2-05"
+    ],
+    "imagePath": "/images/tryon/hoodie-charcoal-superstar.jpg",
+    "occasion": "Viaje / Casual Fin de Semana",
+    "season": "Otoño · Invierno · Primavera",
+    "notes": "Escala monocromática en grises con tu polerón abierto sobre polera blanca y Adidas Superstar."
   }
 ]
