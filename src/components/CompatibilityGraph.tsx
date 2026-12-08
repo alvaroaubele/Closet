@@ -32,7 +32,10 @@ export function CompatibilityGraph({
   onSelect,
 }: CompatibilityGraphProps) {
   const activeGarments = useMemo(
-    () => garments.filter((g) => g.status !== "archived"),
+    () =>
+      garments.filter(
+        (g) => g.status !== "archived" && g.subcategory !== "underwear"
+      ),
     [garments]
   );
 

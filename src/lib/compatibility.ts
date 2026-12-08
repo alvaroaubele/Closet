@@ -157,7 +157,9 @@ export function buildCompatibilityGraph(
   garments: Garment[],
   style: StyleProfile
 ): PairConnection[] {
-  const active = garments.filter((g) => g.status !== "archived");
+  const active = garments.filter(
+    (g) => g.status !== "archived" && g.subcategory !== "underwear"
+  );
   const connections: PairConnection[] = [];
 
   for (let i = 0; i < active.length; i++) {
@@ -176,7 +178,9 @@ export function generateOutfits(
   garments: Garment[],
   style: StyleProfile
 ): OutfitCombination[] {
-  const active = garments.filter((g) => g.status === "active");
+  const active = garments.filter(
+    (g) => g.status === "active" && g.subcategory !== "underwear"
+  );
   const tops = active.filter((g) => g.category === "top");
   const bottoms = active.filter((g) => g.category === "bottom");
   const footwear = active.filter((g) => g.category === "footwear");
@@ -281,6 +285,7 @@ export function buildWardrobeAudit(
   const eliminateCandidates: AuditReport["eliminateCandidates"] = [];
 
   for (const g of garments) {
+    if (g.subcategory === "underwear") continue;
     const links = connectionCount.get(g.id) ?? 0;
     const isStyleAligned = g.styleTags.includes(style.activePresetId);
     const reasons: string[] = [];
