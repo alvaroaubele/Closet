@@ -21,7 +21,7 @@ import type {
   StyleProfile,
 } from "@/lib/schema";
 import type { TryOnLook } from "@/lib/storage";
-import { Avatar3DViewer } from "./Avatar3DViewer";
+import { PhotorealisticStudioViewer } from "./PhotorealisticStudioViewer";
 
 interface TryOnPanelProps {
   body: BodyProfile;
@@ -326,7 +326,7 @@ export function TryOnPanel({
                 }`}
               >
                 <Box className="w-3.5 h-3.5" />
-                3D 360°
+                Estudio 360°
               </button>
               <button
                 type="button"
@@ -350,13 +350,13 @@ export function TryOnPanel({
                 }`}
               >
                 <Camera className="w-3.5 h-3.5" />
-                Foto Estudio
+                Render IA Exacto
               </button>
             </div>
 
-            {/* Lens A: Continuous 3D 360° Avatar */}
+            {/* Lens A: Photorealistic 360° Real-Time Studio Compositor */}
             {viewerLens === "3d" && (
-              <Avatar3DViewer
+              <PhotorealisticStudioViewer
                 top={pickedTop}
                 bottom={pickedBottom}
                 shoe={pickedShoe}
