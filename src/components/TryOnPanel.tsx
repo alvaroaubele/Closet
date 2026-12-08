@@ -12,13 +12,15 @@ import {
   Save,
   Shuffle,
   Sparkles,
+  X,
 } from "lucide-react";
 import { scoreCustomCombination } from "@/lib/compatibility";
-import type {
-  BodyProfile,
-  Garment,
-  OutfitCombination,
-  StyleProfile,
+import {
+  getUpperBodyLayer,
+  type BodyProfile,
+  type Garment,
+  type OutfitCombination,
+  type StyleProfile,
 } from "@/lib/schema";
 import type { DollLayersManifest, TryOnLook } from "@/lib/storage";
 import { PaperDollStudio } from "./PaperDollStudio";
@@ -36,6 +38,12 @@ interface TryOnPanelProps {
 
 function getCutoutSrc(garment: Garment | null): string | undefined {
   return garment?.imageUrl;
+}
+
+function statusSortRank(status: Garment["status"]): number {
+  if (status === "active") return 2;
+  if (status === "consider_remove") return 1;
+  return 0;
 }
 
 export function TryOnPanel({
@@ -61,47 +69,84 @@ export function TryOnPanel({
   const [autoRotate, setAutoRotate] = useState(false);
   const dragStartX = useRef<number | null>(null);
 
-  // On-demand Gemini photorealistic render cache (keyed by topId:bottomId:shoeId)
+  // On-demand Gemini photorealistic render cache (keyed by top:mid:outer:bottom:shoe)
   const [onDemandCache, setOnDemandCache] = useState<Record<string, string>>({});
   const [generatingPhoto, setGeneratingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
-  // Mix & Match custom builder state (prioritize garments with modular O(N) doll layers first!)
+  // 3-Layer Upper-Body + Bottom + Shoe pickers
+  // Include ALL wearable garments (active + consider_remove + archived with layers) so nothing is missing!
   const tops = useMemo(
     () =>
       garments
-        .filter(
-          (g) =>
-            (g.category === "top" || g.category === "outerwear") &&
-            g.status !== "archived"
-        )
-        .sort(
-          (a, b) =>
+        .filter((g) => getUpperBodyLayer(g) === 1 && g.subcategory !== "underwear")
+        .sort((a, b) => {
+          const layerDiff =
             Number(Boolean(dollLayers.top[b.id])) -
-            Number(Boolean(dollLayers.top[a.id]))
-        ),
+            Number(Boolean(dollLayers.top[a.id]));
+          if (layerDiff !== 0) return layerDiff;
+          return statusSortRank(b.status) - statusSortRank(a.status);
+        }),
     [garments, dollLayers.top]
   );
+
+  const midLayers = useMemo(
+    () =>
+      garments
+        .filter(
+          (g) => getUpperBodyLayer(g) === 2 || Boolean(dollLayers.mid[g.id])
+        )
+        .sort((a, b) => {
+          const layerDiff =
+            Number(Boolean(dollLayers.mid[b.id])) -
+            Number(Boolean(dollLayers.mid[a.id]));
+          if (layerDiff !== 0) return layerDiff;
+          return statusSortRank(b.status) - statusSortRank(a.status);
+        }),
+    [garments, dollLayers.mid]
+  );
+
+  const outerLayers = useMemo(
+    () =>
+      garments
+        .filter(
+          (g) => getUpperBodyLayer(g) === 3 || Boolean(dollLayers.outer[g.id])
+        )
+        .sort((a, b) => {
+          const layerDiff =
+            Number(Boolean(dollLayers.outer[b.id])) -
+            Number(Boolean(dollLayers.outer[a.id]));
+          if (layerDiff !== 0) return layerDiff;
+          return statusSortRank(b.status) - statusSortRank(a.status);
+        }),
+    [garments, dollLayers.outer]
+  );
+
   const bottoms = useMemo(
     () =>
       garments
-        .filter((g) => g.category === "bottom" && g.status !== "archived")
-        .sort(
-          (a, b) =>
+        .filter((g) => g.category === "bottom")
+        .sort((a, b) => {
+          const layerDiff =
             Number(Boolean(dollLayers.bottom[b.id])) -
-            Number(Boolean(dollLayers.bottom[a.id]))
-        ),
+            Number(Boolean(dollLayers.bottom[a.id]));
+          if (layerDiff !== 0) return layerDiff;
+          return statusSortRank(b.status) - statusSortRank(a.status);
+        }),
     [garments, dollLayers.bottom]
   );
+
   const shoes = useMemo(
     () =>
       garments
-        .filter((g) => g.category === "footwear" && g.status !== "archived")
-        .sort(
-          (a, b) =>
+        .filter((g) => g.category === "footwear")
+        .sort((a, b) => {
+          const layerDiff =
             Number(Boolean(dollLayers.shoe[b.id])) -
-            Number(Boolean(dollLayers.shoe[a.id]))
-        ),
+            Number(Boolean(dollLayers.shoe[a.id]));
+          if (layerDiff !== 0) return layerDiff;
+          return statusSortRank(b.status) - statusSortRank(a.status);
+        }),
     [garments, dollLayers.shoe]
   );
 
@@ -110,6 +155,18 @@ export function TryOnPanel({
       tops.some((t) => t.id === id)
     );
     return fromInit ?? tops.find((t) => t.id === "b1-08")?.id ?? tops[0]?.id ?? "";
+  });
+  const [pickedMidId, setPickedMidId] = useState<string>(() => {
+    const fromInit = initialCustomIds?.find((id) =>
+      midLayers.some((m) => m.id === id)
+    );
+    return fromInit ?? "";
+  });
+  const [pickedOuterId, setPickedOuterId] = useState<string>(() => {
+    const fromInit = initialCustomIds?.find((id) =>
+      outerLayers.some((o) => o.id === id)
+    );
+    return fromInit ?? "";
   });
   const [pickedBottomId, setPickedBottomId] = useState<string>(() => {
     const fromInit = initialCustomIds?.find((id) =>
@@ -179,18 +236,29 @@ export function TryOnPanel({
   }
 
   const pickedTop = garmentMap.get(pickedTopId) ?? null;
+  const pickedMid = pickedMidId ? garmentMap.get(pickedMidId) ?? null : null;
+  const pickedOuter = pickedOuterId
+    ? garmentMap.get(pickedOuterId) ?? null
+    : null;
   const pickedBottom = garmentMap.get(pickedBottomId) ?? null;
   const pickedShoe = garmentMap.get(pickedShoeId) ?? null;
-  const customSelected = [pickedTop, pickedBottom, pickedShoe].filter(
-    (x): x is Garment => Boolean(x)
-  );
+
+  const customSelected = [
+    pickedTop,
+    pickedMid,
+    pickedOuter,
+    pickedBottom,
+    pickedShoe,
+  ].filter((x): x is Garment => Boolean(x));
+
   const customEval = useMemo(
     () => scoreCustomCombination(customSelected, style),
     [customSelected, style]
   );
 
-  const comboKey = `${pickedTopId}:${pickedBottomId}:${pickedShoeId}`;
+  const comboKey = `${pickedTopId}:${pickedMidId}:${pickedOuterId}:${pickedBottomId}:${pickedShoeId}`;
   const exactPreRendered = useMemo(() => {
+    if (pickedMidId || pickedOuterId) return null;
     return (
       tryOnLooks.find(
         (look) =>
@@ -199,7 +267,7 @@ export function TryOnPanel({
           (!pickedShoeId || look.garmentIds.includes(pickedShoeId))
       ) ?? null
     );
-  }, [tryOnLooks, pickedTopId, pickedBottomId, pickedShoeId]);
+  }, [tryOnLooks, pickedTopId, pickedMidId, pickedOuterId, pickedBottomId, pickedShoeId]);
 
   const activePhotoUrl =
     onDemandCache[comboKey] ?? exactPreRendered?.imagePath ?? null;
@@ -214,6 +282,8 @@ export function TryOnPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           topId: pickedTopId,
+          midId: pickedMidId || undefined,
+          outerId: pickedOuterId || undefined,
           bottomId: pickedBottomId,
           shoeId: pickedShoeId,
         }),
@@ -245,11 +315,31 @@ export function TryOnPanel({
     const tPool = activeTops.length ? activeTops : tops;
     const sPool = activeShoes.length ? activeShoes : shoes;
     if (tPool.length) setPickedTopId(tPool[Math.floor(Math.random() * tPool.length)].id);
+    // 45% chance to toggle Capa 2 if available
+    if (midLayers.length && Math.random() < 0.45) {
+      setPickedMidId(midLayers[Math.floor(Math.random() * midLayers.length)].id);
+    } else {
+      setPickedMidId("");
+    }
+    if (outerLayers.length && Math.random() < 0.35) {
+      setPickedOuterId(
+        outerLayers[Math.floor(Math.random() * outerLayers.length)].id
+      );
+    } else {
+      setPickedOuterId("");
+    }
     if (bottoms.length)
       setPickedBottomId(bottoms[Math.floor(Math.random() * bottoms.length)].id);
     if (sPool.length) setPickedShoeId(sPool[Math.floor(Math.random() * sPool.length)].id);
     setPhotoError(null);
   }
+
+  const totalCombos =
+    Object.keys(dollLayers.top).length *
+    (Object.keys(dollLayers.mid).length + 1) *
+    (Object.keys(dollLayers.outer).length + 1) *
+    Object.keys(dollLayers.bottom).length *
+    Object.keys(dollLayers.shoe).length;
 
   const progressPct = Math.max(
     0,
@@ -278,17 +368,25 @@ export function TryOnPanel({
     }
   }
 
+  const flatLayRows = [
+    { label: "Capa 1 · Base", item: pickedTop },
+    ...(pickedMid ? [{ label: "Capa 2 · Media Capa", item: pickedMid }] : []),
+    ...(pickedOuter ? [{ label: "Capa 3 · Exterior", item: pickedOuter }] : []),
+    { label: "Pantalón", item: pickedBottom },
+    { label: "Calzado", item: pickedShoe },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header & Top-Level Mode Switcher */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-technical text-[11px] uppercase tracking-[0.18em] text-[#6B655D]">
-            Arquitectura Híbrida O(N) · {body.heightCm} cm · {currentWeight} →{" "}
+            Motor Modular 3 Capas · {totalCombos.toLocaleString("es-CL")} Combos en Vivo · {body.heightCm} cm · {currentWeight} →{" "}
             {targetWeight} kg
           </p>
           <h2 className="font-editorial text-3xl sm:text-4xl font-medium mt-0.5">
-            Probador 3D 360° & Estudio Fotográfico
+            Probador por Capas & Estudio Fotográfico
           </h2>
         </div>
 
@@ -303,7 +401,7 @@ export function TryOnPanel({
             }`}
           >
             <Box className="w-3.5 h-3.5" />
-            Armador 3D 360° (Infinito)
+            Armador 3 Capas (0 ms)
           </button>
           <button
             type="button"
@@ -334,11 +432,11 @@ export function TryOnPanel({
         </div>
       </div>
 
-      {/* MODE 1: HYBRID O(N) STUDIO (3D 360° + TRANSPARENT CUTOUTS + ON-DEMAND PHOTO) */}
+      {/* MODE 1: HYBRID O(N) 3-LAYER STUDIO */}
       {mode === "hybrid" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: 3-Lens Visual Stage */}
-          <div className="lg:col-span-5 bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-4 sm:p-5 space-y-4">
+          <div className="lg:col-span-5 bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-4 sm:p-5 space-y-4 lg:sticky lg:top-20 lg:self-start">
             {/* Lens Switcher */}
             <div className="grid grid-cols-3 gap-1 bg-[#F6F3EC] p-1 rounded-sm border border-[#E5DFD5]">
               <button
@@ -351,7 +449,7 @@ export function TryOnPanel({
                 }`}
               >
                 <Box className="w-3.5 h-3.5" />
-                Estudio 360°
+                Estudio Capas
               </button>
               <button
                 type="button"
@@ -379,10 +477,12 @@ export function TryOnPanel({
               </button>
             </div>
 
-            {/* Lens A: O(N) Paper-Doll Modular Studio (588+ photographic combos in 0ms) */}
+            {/* Lens A: O(N) 3-Layer Paper-Doll Modular Studio */}
             {viewerLens === "3d" && (
               <PaperDollStudio
                 top={pickedTop}
+                mid={pickedMid}
+                outer={pickedOuter}
                 bottom={pickedBottom}
                 shoe={pickedShoe}
                 tryOnLooks={tryOnLooks}
@@ -392,22 +492,18 @@ export function TryOnPanel({
               />
             )}
 
-            {/* Lens B: Editorial Flat-Lay Board (O(N) Instant Real Garments) */}
+            {/* Lens B: Editorial Flat-Lay Board */}
             {viewerLens === "cutouts" && (
-              <div className="aspect-[3/4] w-full rounded-sm border border-[#E5DFD5] bg-[#F4F1EB] p-4 flex flex-col justify-between gap-3">
+              <div className="aspect-[3/4] w-full rounded-sm border border-[#E5DFD5] bg-[#F4F1EB] p-4 flex flex-col justify-between gap-2.5">
                 <p className="font-technical text-[10px] uppercase tracking-[0.18em] text-[#6B655D] text-center">
-                  Tablero Editorial · Tus Prendas Reales
+                  Tablero Editorial · {flatLayRows.length} Prendas Reales
                 </p>
-                <div className="flex-1 grid grid-rows-3 gap-2.5 min-h-0">
-                  {[
-                    { label: "Top", item: pickedTop },
-                    { label: "Pantalón", item: pickedBottom },
-                    { label: "Calzado", item: pickedShoe },
-                  ].map(({ label, item }) =>
+                <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-y-auto">
+                  {flatLayRows.map(({ label, item }) =>
                     item ? (
                       <div
                         key={label}
-                        className="bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-2 flex items-center gap-3 overflow-hidden"
+                        className="flex-1 min-h-[68px] bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-2 flex items-center gap-3 overflow-hidden"
                       >
                         {item.imageUrl && (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -457,11 +553,10 @@ export function TryOnPanel({
                     <Sparkles className="w-7 h-7 text-[#6B655D]" />
                     <div className="space-y-1.5">
                       <h4 className="font-editorial text-2xl font-medium">
-                        Combinación aún no fotografiada
+                        Render de Estudio 100% Unificado
                       </h4>
                       <p className="text-xs text-[#6B655D] max-w-xs leading-relaxed">
-                        En lugar de pre-generar cientos de fotos, renderiza en calidad
-                        estudio solo las combinaciones que te convenzan en 3D.
+                        El armador por capas te deja probar las {totalCombos.toLocaleString("es-CL")} combinaciones gratis al instante. Usa este botón solo si quieres una foto única re-iluminada de este outfit exacto.
                       </p>
                     </div>
                     <button
@@ -509,13 +604,13 @@ export function TryOnPanel({
             )}
           </div>
 
-          {/* Right: Garment Pickers + Live Evaluation + Weight Tracker */}
+          {/* Right: 3-Layer Upper + Bottom + Shoe Pickers + Live Evaluation + Weight Tracker */}
           <div className="lg:col-span-7 space-y-5">
             <div className="bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-5 space-y-5">
               <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E3DDD3]">
                 <div>
                   <p className="font-technical text-[10px] uppercase tracking-[0.18em] text-[#6B655D]">
-                    Combinaciones Infinitas · Costo \$0 en Vivo
+                    {totalCombos.toLocaleString("es-CL")} Combinaciones Fotográficas · Costo $0 en Vivo
                   </p>
                   <h3 className="font-editorial text-2xl font-medium">
                     Combinación {customEval.verdict} ·{" "}
@@ -542,10 +637,292 @@ export function TryOnPanel({
                 </button>
               </div>
 
+              {/* 1. Capa 1 · Base */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="font-technical text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+                    1. Capa 1 · Base ({tops.length} poleras, polos y camisas)
+                  </p>
+                  <span className="font-technical text-[9px] text-[#455240]">
+                    100% renderizadas ✓
+                  </span>
+                </div>
+                <div className="flex gap-2.5 overflow-x-auto pb-2">
+                  {tops.map((item) => {
+                    const active = pickedTopId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setPickedTopId(item.id);
+                          setPhotoError(null);
+                        }}
+                        className={`relative w-28 shrink-0 text-left rounded-sm border overflow-hidden transition-all ${
+                          active
+                            ? "border-[#141311] ring-1 ring-[#141311]"
+                            : "border-[#E3DDD3] hover:border-[#6B655D]"
+                        }`}
+                      >
+                        <div className="relative aspect-square w-full bg-[#F4F1EB] p-1.5 flex items-center justify-center overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={getCutoutSrc(item) || item.imageUrl}
+                            alt={item.name}
+                            className="w-full h-full object-contain"
+                          />
+                          {item.status !== "active" && (
+                            <span className="absolute top-1 right-1 px-1.5 py-0.5 bg-[#9E4B35]/90 text-[#F6F3EC] font-technical text-[8px] uppercase rounded-sm">
+                              {item.status === "archived" ? "Archiv." : "Revisar"}
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className={`p-1.5 ${
+                            active
+                              ? "bg-[#141311] text-[#F6F3EC]"
+                              : "bg-[#FDFCFA] text-[#141311]"
+                          }`}
+                        >
+                          <p className="text-[11px] font-medium truncate">
+                            {item.name}
+                          </p>
+                          <p className="font-technical text-[9px] opacity-70 truncate">
+                            {item.primaryColor}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Capa 2 · Media Capa (Polerones / Sweaters) */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="font-technical text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+                    2. Capa 2 · Media Capa (Polerones y Sweaters · Sobre Capa 1)
+                  </p>
+                  {pickedMid && (
+                    <button
+                      type="button"
+                      onClick={() => setPickedMidId("")}
+                      className="font-technical text-[9px] uppercase text-[#9E4B35] hover:underline"
+                    >
+                      Quitar capa
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-2.5 overflow-x-auto pb-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickedMidId("");
+                      setPhotoError(null);
+                    }}
+                    className={`w-28 shrink-0 text-left rounded-sm border overflow-hidden transition-all flex flex-col justify-between ${
+                      pickedMidId === ""
+                        ? "border-[#141311] ring-1 ring-[#141311]"
+                        : "border-[#E3DDD3] hover:border-[#6B655D]"
+                    }`}
+                  >
+                    <div className="aspect-square w-full bg-[#F4F1EB] flex flex-col items-center justify-center text-[#6B655D] gap-1">
+                      <X className="w-5 h-5 opacity-60" />
+                      <span className="font-technical text-[9px] uppercase">
+                        Solo Capa 1
+                      </span>
+                    </div>
+                    <div
+                      className={`p-1.5 ${
+                        pickedMidId === ""
+                          ? "bg-[#141311] text-[#F6F3EC]"
+                          : "bg-[#FDFCFA] text-[#141311]"
+                      }`}
+                    >
+                      <p className="text-[11px] font-medium truncate">Sin Capa 2</p>
+                      <p className="font-technical text-[9px] opacity-70 truncate">
+                        Opcional
+                      </p>
+                    </div>
+                  </button>
+
+                  {midLayers.map((item) => {
+                    const active = pickedMidId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setPickedMidId(active ? "" : item.id);
+                          setPhotoError(null);
+                        }}
+                        className={`relative w-28 shrink-0 text-left rounded-sm border overflow-hidden transition-all ${
+                          active
+                            ? "border-[#141311] ring-1 ring-[#141311]"
+                            : "border-[#E3DDD3] hover:border-[#6B655D]"
+                        }`}
+                      >
+                        <div className="relative aspect-square w-full bg-[#F4F1EB] p-1.5 flex items-center justify-center overflow-hidden">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={getCutoutSrc(item) || item.imageUrl}
+                            alt={item.name}
+                            className="w-full h-full object-contain"
+                          />
+                          <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[8px] uppercase rounded-sm">
+                            Capa 2
+                          </span>
+                        </div>
+                        <div
+                          className={`p-1.5 ${
+                            active
+                              ? "bg-[#141311] text-[#F6F3EC]"
+                              : "bg-[#FDFCFA] text-[#141311]"
+                          }`}
+                        >
+                          <p className="text-[11px] font-medium truncate">
+                            {item.name}
+                          </p>
+                          <p className="font-technical text-[9px] opacity-70 truncate">
+                            {item.primaryColor}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. Capa 3 · Exterior (Chaquetas, Blazers, Abrigos) */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="font-technical text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+                    3. Capa 3 · Exterior (Chaquetas, Blazers y Abrigos · Sobre Capa 1 y 2)
+                  </p>
+                  {pickedOuter && (
+                    <button
+                      type="button"
+                      onClick={() => setPickedOuterId("")}
+                      className="font-technical text-[9px] uppercase text-[#9E4B35] hover:underline"
+                    >
+                      Quitar capa
+                    </button>
+                  )}
+                </div>
+
+                {outerLayers.length === 0 ? (
+                  <div className="px-3.5 py-2.5 bg-[#F6F3EC] border border-dashed border-[#D8D1C5] rounded-sm flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Layers className="w-4 h-4 text-[#6B655D] shrink-0" />
+                      <p className="text-xs text-[#6B655D] leading-snug">
+                        <span className="font-medium text-[#141311]">
+                          Capa 3 lista para Tanda 4:
+                        </span>{" "}
+                        cuando subas chaquetas, sobrecamisas, blazers o abrigos se apilarán automáticamente sobre tu Capa 1 y tu Polerón (Capa 2).
+                      </p>
+                    </div>
+                    <span className="font-technical text-[9px] uppercase px-2 py-0.5 bg-[#FDFCFA] border border-[#DDD7CD] text-[#6B655D] rounded-sm shrink-0">
+                      0 prendas
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex gap-2.5 overflow-x-auto pb-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickedOuterId("");
+                        setPhotoError(null);
+                      }}
+                      className={`w-28 shrink-0 text-left rounded-sm border overflow-hidden transition-all flex flex-col justify-between ${
+                        pickedOuterId === ""
+                          ? "border-[#141311] ring-1 ring-[#141311]"
+                          : "border-[#E3DDD3] hover:border-[#6B655D]"
+                      }`}
+                    >
+                      <div className="aspect-square w-full bg-[#F4F1EB] flex flex-col items-center justify-center text-[#6B655D] gap-1">
+                        <X className="w-5 h-5 opacity-60" />
+                        <span className="font-technical text-[9px] uppercase">
+                          Sin Exterior
+                        </span>
+                      </div>
+                      <div
+                        className={`p-1.5 ${
+                          pickedOuterId === ""
+                            ? "bg-[#141311] text-[#F6F3EC]"
+                            : "bg-[#FDFCFA] text-[#141311]"
+                        }`}
+                      >
+                        <p className="text-[11px] font-medium truncate">
+                          Sin Capa 3
+                        </p>
+                        <p className="font-technical text-[9px] opacity-70 truncate">
+                          Opcional
+                        </p>
+                      </div>
+                    </button>
+
+                    {outerLayers.map((item) => {
+                      const active = pickedOuterId === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setPickedOuterId(active ? "" : item.id);
+                            setPhotoError(null);
+                          }}
+                          className={`relative w-28 shrink-0 text-left rounded-sm border overflow-hidden transition-all ${
+                            active
+                              ? "border-[#141311] ring-1 ring-[#141311]"
+                              : "border-[#E3DDD3] hover:border-[#6B655D]"
+                          }`}
+                        >
+                          <div className="relative aspect-square w-full bg-[#F4F1EB] p-1.5 flex items-center justify-center overflow-hidden">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={getCutoutSrc(item) || item.imageUrl}
+                              alt={item.name}
+                              className="w-full h-full object-contain"
+                            />
+                            <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[8px] uppercase rounded-sm">
+                              Capa 3
+                            </span>
+                          </div>
+                          <div
+                            className={`p-1.5 ${
+                              active
+                                ? "bg-[#141311] text-[#F6F3EC]"
+                                : "bg-[#FDFCFA] text-[#141311]"
+                            }`}
+                          >
+                            <p className="text-[11px] font-medium truncate">
+                              {item.name}
+                            </p>
+                            <p className="font-technical text-[9px] opacity-70 truncate">
+                              {item.primaryColor}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* 4. Pantalón & 5. Calzado */}
               {[
-                { label: "1. Top / Polera", items: tops, picked: pickedTopId, setter: setPickedTopId },
-                { label: "2. Pantalón", items: bottoms, picked: pickedBottomId, setter: setPickedBottomId },
-                { label: "3. Calzado (Tus 7 pares · 46 EU)", items: shoes, picked: pickedShoeId, setter: setPickedShoeId },
+                {
+                  label: `4. Pantalón (${bottoms.length} modelos)`,
+                  items: bottoms,
+                  picked: pickedBottomId,
+                  setter: setPickedBottomId,
+                },
+                {
+                  label: `5. Calzado (Tus ${shoes.length} pares · 46 EU)`,
+                  items: shoes,
+                  picked: pickedShoeId,
+                  setter: setPickedShoeId,
+                },
               ].map((row) => (
                 <div key={row.label}>
                   <p className="font-technical text-[10px] uppercase tracking-[0.16em] text-[#6B655D] mb-2">
@@ -562,19 +939,24 @@ export function TryOnPanel({
                             row.setter(item.id);
                             setPhotoError(null);
                           }}
-                          className={`w-28 shrink-0 text-left rounded-sm border overflow-hidden transition-all ${
+                          className={`relative w-28 shrink-0 text-left rounded-sm border overflow-hidden transition-all ${
                             active
                               ? "border-[#141311] ring-1 ring-[#141311]"
                               : "border-[#E3DDD3] hover:border-[#6B655D]"
                           }`}
                         >
-                          <div className="aspect-square w-full bg-[#F4F1EB] p-1.5 flex items-center justify-center overflow-hidden">
+                          <div className="relative aspect-square w-full bg-[#F4F1EB] p-1.5 flex items-center justify-center overflow-hidden">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={getCutoutSrc(item) || item.imageUrl}
                               alt={item.name}
                               className="w-full h-full object-contain"
                             />
+                            {item.status !== "active" && (
+                              <span className="absolute top-1 right-1 px-1.5 py-0.5 bg-[#9E4B35]/90 text-[#F6F3EC] font-technical text-[8px] uppercase rounded-sm">
+                                {item.status === "archived" ? "Archiv." : "Revisar"}
+                              </span>
+                            )}
                           </div>
                           <div
                             className={`p-1.5 ${

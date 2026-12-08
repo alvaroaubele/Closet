@@ -641,13 +641,22 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                             <h4 className="text-sm font-medium text-[#141311]">
                               {item.garment.name}
                             </h4>
-                            <button
-                              type="button"
-                              onClick={() => handleArchiveGarment(item.garment.id)}
-                              className="font-technical text-[10px] uppercase px-2.5 py-1 bg-[#FDFCFA] hover:bg-[#9E4B35] hover:text-[#F6F3EC] border border-[#D8D1C5] rounded-sm transition-colors shrink-0"
-                            >
-                              Archivar
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => jumpToTryOnCombo([item.garment.id])}
+                                className="font-technical text-[10px] uppercase px-2.5 py-1 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] rounded-sm transition-colors"
+                              >
+                                Probar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleArchiveGarment(item.garment.id)}
+                                className="font-technical text-[10px] uppercase px-2.5 py-1 bg-[#FDFCFA] hover:bg-[#9E4B35] hover:text-[#F6F3EC] border border-[#D8D1C5] rounded-sm transition-colors"
+                              >
+                                Archivar
+                              </button>
+                            </div>
                           </div>
                           <p className="text-xs text-[#6B655D] mt-1 leading-relaxed">
                             {item.reason}
@@ -795,9 +804,20 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
               </p>
 
               {inspectedOutfits.length === 0 ? (
-                <p className="text-xs text-[#9E4B35] bg-[#9E4B35]/5 border border-[#9E4B35]/20 p-3 rounded-sm">
-                  Esta prenda no tiene combinaciones fuertes bajo tu estilo activo.
-                </p>
+                <div className="space-y-3">
+                  <p className="text-xs text-[#9E4B35] bg-[#9E4B35]/5 border border-[#9E4B35]/20 p-3 rounded-sm">
+                    Esta prenda no tiene combinaciones fuertes bajo tu estilo activo, pero igual puedes probar cómo se ve puesta en el armador por capas.
+                  </p>
+                  {inspectedGarment.subcategory !== "underwear" && (
+                    <button
+                      type="button"
+                      onClick={() => jumpToTryOnCombo([inspectedGarment.id])}
+                      className="w-full py-2.5 text-xs font-medium bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] rounded-sm transition-colors"
+                    >
+                      Probar esta prenda en Try-On →
+                    </button>
+                  )}
+                </div>
               ) : (
                 inspectedOutfits.map((o) => (
                   <div

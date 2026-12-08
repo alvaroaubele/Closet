@@ -544,7 +544,8 @@
         "urban-contemporary",
         "functional-layering"
       ],
-      "notes": "Primera capa exterior en tu catálogo (casual/viaje). Para elevar a Smart-casual sigue faltando una sobrecamisa o chaqueta limpia."
+      "notes": "Capa 2 (media capa abierta) que se apila sobre cualquier polera o camisa de Capa 1. Para Capa 3 (exterior) sumar chaqueta o sobrecamisa limpia en Tanda 4.",
+      "layer": 2
     },
     {
       "id": "b2-01",

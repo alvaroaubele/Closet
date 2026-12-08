@@ -11,8 +11,20 @@
     "b3-10": "/images/doll/top/b3-10.webp",
     "b3-14": "/images/doll/top/b3-14.webp",
     "b3-16": "/images/doll/top/b3-16.webp",
-    "b3-19": "/images/doll/top/b3-19.webp"
+    "b1-01": "/images/doll/top/b1-01.webp",
+    "b1-02": "/images/doll/top/b1-02.webp",
+    "b1-03": "/images/doll/top/b1-03.webp",
+    "b1-07": "/images/doll/top/b1-07.webp",
+    "b3-12": "/images/doll/top/b3-12.webp",
+    "b3-13": "/images/doll/top/b3-13.webp",
+    "b3-15": "/images/doll/top/b3-15.webp",
+    "b3-17": "/images/doll/top/b3-17.webp",
+    "b3-18": "/images/doll/top/b3-18.webp"
   },
+  "mid": {
+    "b3-19": "/images/doll/mid/b3-19.webp"
+  },
+  "outer": {},
   "bottom": {
     "b1-10": "/images/doll/bottom/b1-10.jpg",
     "b1-09": "/images/doll/bottom/b1-09.jpg",

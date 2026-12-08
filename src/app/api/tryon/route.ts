@@ -6,8 +6,10 @@ import { getBodyProfile, getWardrobe } from "@/lib/storage";
 
 export async function POST(request: NextRequest) {
   try {
-    const { topId, bottomId, shoeId } = (await request.json()) as {
+    const { topId, midId, outerId, bottomId, shoeId } = (await request.json()) as {
       topId?: string;
+      midId?: string;
+      outerId?: string;
       bottomId?: string;
       shoeId?: string;
     };
@@ -26,9 +28,20 @@ export async function POST(request: NextRequest) {
 
     const [wardrobe, body] = await Promise.all([getWardrobe(), getBodyProfile()]);
     const lookup = new Map(wardrobe.garments.map((g) => [g.id, g]));
-    const selected = [topId, bottomId, shoeId]
-      .map((id) => (id ? lookup.get(id) : undefined))
-      .filter((g): g is NonNullable<typeof g> => Boolean(g));
+    const selectedEntries: Array<{ role: string; garment: NonNullable<ReturnType<typeof lookup.get>> }> = [];
+    for (const [role, id] of [
+      ["Layer 1 Base Top", topId],
+      ["Layer 2 Mid-Layer (worn OPEN over Layer 1)", midId],
+      ["Layer 3 Outer Jacket/Coat (worn OPEN over Layer 1 & Layer 2)", outerId],
+      ["Trousers", bottomId],
+      ["Footwear", shoeId],
+    ] as const) {
+      if (id) {
+        const g = lookup.get(id);
+        if (g) selectedEntries.push({ role, garment: g });
+      }
+    }
+    const selected = selectedEntries.map((e) => e.garment);
 
     if (selected.length === 0) {
       return NextResponse.json(
@@ -52,10 +65,10 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 2. Selected garment reference photos (up to 3)
+    // 2. Selected garment reference photos (up to 5: Layer 1 + Layer 2 + Layer 3 + Bottom + Shoe)
     const descriptions: string[] = [];
-    for (const g of selected.slice(0, 3)) {
-      descriptions.push(`${g.category}: ${g.name} (${g.primaryColor}, ${g.fabric})`);
+    for (const { role, garment: g } of selectedEntries) {
+      descriptions.push(`${role}: ${g.name} (${g.primaryColor}, ${g.fabric})`);
       if (g.imageUrl) {
         const imgPath = path.join(publicDir, g.imageUrl.replace(/^\//, ""));
         try {
@@ -74,7 +87,7 @@ export async function POST(request: NextRequest) {
 
     parts.push({
       text: [
-        `Edit ONLY the clothing on the tall ${body.heightCm}cm man in the first full-body studio photograph so he wears these exact garments from the attached photos: ${descriptions.join("; ")}.`,
+        `Edit ONLY the clothing on the tall ${body.heightCm}cm man in the first full-body studio photograph so he wears these exact layered garments from the attached photos: ${descriptions.join("; ")}.`,
         "CRITICAL: Preserve his EXACT face, hair, hands, posture, full-body 3:4 framing from head to shoes (do NOT zoom in or crop legs/feet), and seamless warm alabaster studio backdrop (#F4F1EB). No text.",
       ].join(" "),
     });

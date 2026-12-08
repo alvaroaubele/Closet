@@ -7,6 +7,8 @@ import type { DollLayersManifest, TryOnLook } from "@/lib/storage";
 
 interface PaperDollStudioProps {
   top: Garment | null;
+  mid?: Garment | null;
+  outer?: Garment | null;
   bottom: Garment | null;
   shoe: Garment | null;
   tryOnLooks: TryOnLook[];
@@ -24,6 +26,8 @@ const ANGLES_360 = [
 
 export function PaperDollStudio({
   top,
+  mid = null,
+  outer = null,
   bottom,
   shoe,
   tryOnLooks,
@@ -35,21 +39,33 @@ export function PaperDollStudio({
   const [autoRotate, setAutoRotate] = useState(false);
   const dragStartX = useRef<number | null>(null);
 
-  // 1. Check if this exact 3-item combo has a native full-scene or 360° render
-  const exactMatch = tryOnLooks.find(
-    (look) =>
-      (!top || look.garmentIds.includes(top.id)) &&
-      (!bottom || look.garmentIds.includes(bottom.id)) &&
-      (!shoe || look.garmentIds.includes(shoe.id))
-  );
+  // 1. Check if this exact combo has a native full-scene or 360° render.
+  // When Capa 2 (mid) or Capa 3 (outer) is selected, always use the live modular Z-order stack
+  // so ANY Capa 1 base top shows cleanly through the open mid/outer layer!
+  const exactMatch =
+    !mid && !outer
+      ? tryOnLooks.find(
+          (look) =>
+            (!top || look.garmentIds.includes(top.id)) &&
+            (!bottom || look.garmentIds.includes(bottom.id)) &&
+            (!shoe || look.garmentIds.includes(shoe.id))
+        )
+      : undefined;
 
   const hasNative360 = Boolean(exactMatch?.angles && exactMatch.angles.length > 1);
 
-  // 2. O(N) Modular Paper-Doll Layers (Top + Bottom + Shoe stacked in 0 ms at 768x1024 studio quality!)
+  // 2. O(N) 3-Upper-Layer Modular Paper-Doll Stack (0 ms at 768x1024 studio quality)
   const topLayer = top ? dollLayers.top[top.id] : undefined;
+  const midLayer = mid ? dollLayers.mid[mid.id] : undefined;
+  const outerLayer = outer ? dollLayers.outer[outer.id] : undefined;
   const bottomLayer = bottom ? dollLayers.bottom[bottom.id] : undefined;
   const shoeLayer = shoe ? dollLayers.shoe[shoe.id] : undefined;
-  const hasFullDollStack = Boolean(topLayer && bottomLayer && shoeLayer);
+
+  const midReady = !mid || Boolean(midLayer);
+  const outerReady = !outer || Boolean(outerLayer);
+  const hasFullDollStack = Boolean(
+    topLayer && bottomLayer && shoeLayer && midReady && outerReady
+  );
 
   useEffect(() => {
     if (!autoRotate || !hasNative360) return;
@@ -84,10 +100,20 @@ export function PaperDollStudio({
 
   const totalCombos =
     Object.keys(dollLayers.top).length *
+    (Object.keys(dollLayers.mid).length + 1) *
+    (Object.keys(dollLayers.outer).length + 1) *
     Object.keys(dollLayers.bottom).length *
     Object.keys(dollLayers.shoe).length;
 
-  // Case A: Exact pre-rendered photo (or 360° turntable when active angle != 0 or exactMatch exists)
+  const activeLayerBadge = outerLayer
+    ? midLayer
+      ? "Capas 1 + 2 + 3"
+      : "Capas 1 + 3"
+    : midLayer
+    ? "Capas 1 + 2"
+    : "Muñeco O(N)";
+
+  // Case A: Exact pre-rendered photo (or 360° turntable when no Capa 2/3 is layered)
   if (exactMatch) {
     const activeSrc = hasNative360
       ? ANGLES_360[angleIdx % ANGLES_360.length].src
@@ -115,7 +141,7 @@ export function PaperDollStudio({
             className="w-full h-full object-contain object-center"
           />
 
-          <div className="pointer-events-none absolute top-3 left-3 z-20">
+          <div className="pointer-events-none absolute top-3 left-3 z-50">
             <span className="px-2.5 py-1 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[10px] uppercase tracking-wider rounded-sm">
               {activeLabel}
             </span>
@@ -128,14 +154,14 @@ export function PaperDollStudio({
                 e.stopPropagation();
                 setAutoRotate((v) => !v);
               }}
-              className="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FDFCFA]/92 hover:bg-[#141311] hover:text-[#F6F3EC] border border-[#DDD7CD] text-[10px] font-technical rounded-sm transition-colors"
+              className="absolute top-3 right-3 z-50 inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FDFCFA]/92 hover:bg-[#141311] hover:text-[#F6F3EC] border border-[#DDD7CD] text-[10px] font-technical rounded-sm transition-colors"
             >
               {autoRotate ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
               {autoRotate ? "Pausar" : "360°"}
             </button>
           )}
 
-          <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between px-2.5 py-1 bg-[#FDFCFA]/88 backdrop-blur-sm border border-[#E3DDD3] rounded-sm">
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-50 flex items-center justify-between px-2.5 py-1 bg-[#FDFCFA]/88 backdrop-blur-sm border border-[#E3DDD3] rounded-sm">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-technical text-[#6B655D]">
               <RotateCw className="w-3 h-3" /> {heightCm} cm · {weightKg} kg
             </span>
@@ -170,13 +196,13 @@ export function PaperDollStudio({
     );
   }
 
-  // Case B: O(N) Modular Paper-Doll Stack (Z-Order: Bottom z-0 -> Shoe z-10 -> Top z-20)
-  // Unlocks 588+ studio-quality outfits instantaneously at $0 per combination!
+  // Case B: O(N) 3-Layer Modular Paper-Doll Stack
+  // Z-Order: Bottom (z-0) -> Shoe (z-10) -> Capa 1 Base (z-20) -> Capa 2 Mid (z-30) -> Capa 3 Outer (z-40)
   if (hasFullDollStack) {
     return (
       <div className="space-y-3">
         <div className="relative aspect-[3/4] w-full rounded-sm overflow-hidden border border-[#E5DFD5] bg-[#F4F1EB] select-none">
-          {/* z-0: Aligned Bottom Plate (Waistband, Legs, Hands, Backdrop) */}
+          {/* z-0: Aligned Bottom Plate (High Waistband, Legs, Hands, Backdrop) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={bottomLayer}
@@ -194,25 +220,47 @@ export function PaperDollStudio({
             className="pointer-events-none absolute inset-0 z-10 w-full h-full object-contain object-center"
           />
 
-          {/* z-20: Frozen Face + Exact Curved-Hem Top Layer */}
+          {/* z-20: Capa 1 Base Top (Frozen Face + Exact Hem) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={topLayer}
-            alt={top?.name ?? "Top"}
+            alt={top?.name ?? "Capa 1"}
             draggable={false}
             className="pointer-events-none absolute inset-0 z-20 w-full h-full object-contain object-center"
           />
 
-          <div className="pointer-events-none absolute top-3 left-3 z-30">
+          {/* z-30: Capa 2 Mid-Layer (Open Hoodie / Sweater with transparent chest window over Capa 1) */}
+          {midLayer && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={midLayer}
+              alt={mid?.name ?? "Capa 2"}
+              draggable={false}
+              className="pointer-events-none absolute inset-0 z-30 w-full h-full object-contain object-center"
+            />
+          )}
+
+          {/* z-40: Capa 3 Outer Jacket / Blazer / Coat (Open over Capa 1 + Capa 2) */}
+          {outerLayer && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={outerLayer}
+              alt={outer?.name ?? "Capa 3"}
+              draggable={false}
+              className="pointer-events-none absolute inset-0 z-40 w-full h-full object-contain object-center"
+            />
+          )}
+
+          <div className="pointer-events-none absolute top-3 left-3 z-50">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[10px] uppercase tracking-wider rounded-sm">
               <Layers className="w-3 h-3" />
-              Muñeco O(N) · 0 ms
+              {activeLayerBadge} · 0 ms
             </span>
           </div>
 
-          <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-30 flex items-center justify-between px-2.5 py-1 bg-[#FDFCFA]/88 backdrop-blur-sm border border-[#E3DDD3] rounded-sm">
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-50 flex items-center justify-between px-2.5 py-1 bg-[#FDFCFA]/88 backdrop-blur-sm border border-[#E3DDD3] rounded-sm">
             <span className="text-[10px] font-technical text-[#6B655D]">
-              {heightCm} cm · {weightKg} kg · {totalCombos} combos en vivo
+              {heightCm} cm · {weightKg} kg · {totalCombos.toLocaleString("es-CL")} combos
             </span>
             <span className="text-[10px] font-technical text-[#455240]">
               Capas Reales ✓
@@ -223,7 +271,15 @@ export function PaperDollStudio({
     );
   }
 
-  // Fallback for archived/unrendered promo tees: clean real-garment flat-lay board
+  // Fallback for newly uploaded garments without a studio plate yet
+  const fallbackRows = [
+    { label: "Capa 1 · Base", item: top },
+    ...(mid ? [{ label: "Capa 2 · Media Capa", item: mid }] : []),
+    ...(outer ? [{ label: "Capa 3 · Exterior", item: outer }] : []),
+    { label: "Pantalón", item: bottom },
+    { label: "Calzado", item: shoe },
+  ];
+
   return (
     <div className="aspect-[3/4] w-full rounded-sm border border-[#E5DFD5] bg-[#F4F1EB] p-4 flex flex-col justify-between gap-3">
       <div className="flex items-center justify-between">
@@ -235,16 +291,12 @@ export function PaperDollStudio({
         </span>
       </div>
 
-      <div className="flex-1 grid grid-rows-3 gap-2.5 min-h-0">
-        {[
-          { label: "Top", item: top },
-          { label: "Pantalón", item: bottom },
-          { label: "Calzado", item: shoe },
-        ].map(({ label, item }) =>
+      <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-y-auto">
+        {fallbackRows.map(({ label, item }) =>
           item ? (
             <div
               key={label}
-              className="bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-2.5 flex items-center gap-3 overflow-hidden"
+              className="flex-1 min-h-[68px] bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-2.5 flex items-center gap-3 overflow-hidden"
             >
               {item.imageUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -271,8 +323,8 @@ export function PaperDollStudio({
       </div>
 
       <p className="text-[11px] text-[#6B655D] text-center">
-        Prenda promocional/deportiva sin capa modular — usa el botón inferior si
-        deseas fotografiarla en estudio.
+        Prenda nueva sin placa modular — usa el botón inferior si deseas
+        fotografiarla en estudio.
       </p>
     </div>
   );

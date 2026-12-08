@@ -53,9 +53,31 @@ export const GarmentSchema = z.object({
   driveFileId: z.string().optional(),
   styleTags: z.array(z.string()).default([]),
   notes: z.string().default(""),
+  layer: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
 });
 
 export type Garment = z.infer<typeof GarmentSchema>;
+
+const MID_LAYER_SUBCATEGORIES = new Set([
+  "hoodie",
+  "sweater",
+  "cardigan",
+  "sweatshirt",
+  "knitwear",
+  "vest",
+  "fleece",
+  "pullover",
+  "midlayer",
+]);
+
+export function getUpperBodyLayer(garment: Garment): 1 | 2 | 3 | null {
+  if (garment.layer) return garment.layer;
+  if (garment.category === "top") return 1;
+  if (garment.category === "outerwear") {
+    return MID_LAYER_SUBCATEGORIES.has(garment.subcategory.toLowerCase()) ? 2 : 3;
+  }
+  return null;
+}
 
 export const WardrobeFileSchema = z.object({
   meta: z.object({
