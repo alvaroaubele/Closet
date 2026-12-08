@@ -1,0 +1,76 @@
+{
+  "activePresetId": "smart-casual-minimal",
+  "activeSeason": "all",
+  "sliders": {
+    "minimalism": 85,
+    "formality": 62,
+    "versatility": 92,
+    "structure": 65,
+    "colorRestraint": 82
+  },
+  "corePalette": [
+    { "name": "Antracita", "hex": "#2B2D30", "role": "base" },
+    { "name": "Azul Marino", "hex": "#1D2A3A", "role": "base" },
+    { "name": "Blanco Crudo", "hex": "#F2EFE9", "role": "base" },
+    { "name": "Piedra Cálida", "hex": "#C8BFA8", "role": "neutral" },
+    { "name": "Gris Jaspeado", "hex": "#8F9296", "role": "neutral" },
+    { "name": "Oliva Oscuro", "hex": "#454D3D", "role": "accent" },
+    { "name": "Espresso", "hex": "#3B2B23", "role": "accent" }
+  ],
+  "presets": [
+    {
+      "id": "smart-casual-minimal",
+      "name": "Smart-Casual / Minimalista Atemporal",
+      "description": "Siluetas limpias, tejidos nobles, cero logos visibles y máxima combinabilidad entre piezas.",
+      "sliders": {
+        "minimalism": 85,
+        "formality": 62,
+        "versatility": 92,
+        "structure": 65,
+        "colorRestraint": 82
+      }
+    },
+    {
+      "id": "urban-contemporary",
+      "name": "Casual Urbano Contemporáneo",
+      "description": "Capas relajadas, proporciones modernas y textura equilibrada para uso diario elevado.",
+      "sliders": {
+        "minimalism": 70,
+        "formality": 38,
+        "versatility": 85,
+        "structure": 45,
+        "colorRestraint": 72
+      }
+    },
+    {
+      "id": "modern-tailoring",
+      "name": "Sastrería Moderna / Oficina",
+      "description": "Blazers desestructurados, pantalones con caída limpia, camisas oxford y calzado de cuero.",
+      "sliders": {
+        "minimalism": 80,
+        "formality": 84,
+        "versatility": 76,
+        "structure": 86,
+        "colorRestraint": 88
+      }
+    },
+    {
+      "id": "functional-layering",
+      "name": "Funcional por Estaciones",
+      "description": "Sistema modular por capas para frío y lluvia manteniendo estética sobria y depurada.",
+      "sliders": {
+        "minimalism": 76,
+        "formality": 48,
+        "versatility": 90,
+        "structure": 58,
+        "colorRestraint": 78
+      }
+    }
+  ],
+  "curationPrinciples": [
+    "Cada prenda nueva debe desbloquear al menos 3 combinaciones reales con el armario existente.",
+    "Evitar duplicados funcionales salvo básicos de rotación diaria (poleras blancas/grises/marino).",
+    "Calibrar largos para 1.88 m: priorizar tiro medio-alto y tops con largo limpio a la cadera.",
+    "Proteger presupuesto durante la transición 97 kg → 85 kg: invertir fuerte en calzado (46 EU) y capas exteriores."
+  ]
+}

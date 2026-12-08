@@ -1,0 +1,33 @@
+{
+  "heightCm": 188,
+  "currentWeightKg": 97,
+  "targetWeightKg": 85,
+  "weightTrend": "losing_rapidly",
+  "transitionHorizonMonths": 2,
+  "skinTone": {
+    "summer": "Tostado",
+    "winter": "Claro",
+    "undertone": "Neutro-cálido (alta versatilidad estacional)",
+    "contrast": "Medio-alto (pelo negro, ojos marrones)"
+  },
+  "hairColor": "Negro",
+  "eyeColor": "Marrón",
+  "sizes": {
+    "shoesEu": 46,
+    "shoesUs": 12,
+    "pantsFr": "F46",
+    "pantsUs": "36",
+    "tops": "L",
+    "underwear": "L/G"
+  },
+  "fitNotes": [
+    "Estatura 1.88 m: las poleras talla L suelen quedar ligeramente cortas, pero evitan el exceso de volumen de una XL. Priorizar líneas Tall/Longline (largo de cuerpo ≥ 73 cm) en talla L.",
+    "Transición activa de 97 kg hacia 85 kg (~2 meses): pausar compras costosas de pantalones rígidos talla 36 o blazers muy entallados; priorizar calzado (talla fija 46 EU), prendas exteriores con caída, tejidos de punto y accesorios atemporales."
+  ],
+  "avatar": {
+    "mode": "calibrated_mockup",
+    "imagePath": "/images/avatar-calibrated.jpg",
+    "driveFileId": "1zDbXRBIro2aaOzjX3cqLdn0JtoI0Ts9G",
+    "updatedAt": "2026-12-08"
+  }
+}

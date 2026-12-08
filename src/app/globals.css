@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --bg-paper: #f7f4ee;
+  --bg-surface: #fcfbf8;
+  --bg-stone: #efece5;
+  --ink-primary: #181614;
+  --ink-secondary: #6d675f;
+  --border-hairline: #e1dbd1;
+  --accent-olive: #455240;
+  --accent-terracotta: #9e4b35;
+  --accent-navy: #1f2c3d;
+}
+
+@theme inline {
+  --color-background: var(--bg-paper);
+  --color-foreground: var(--ink-primary);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+.font-editorial {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-technical {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* Custom refined range slider */
+input[type="range"].atelier-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: #d8d1c5;
+  outline: none;
+}
+
+input[type="range"].atelier-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #181614;
+  cursor: pointer;
+  border: 2px solid #f7f4ee;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].atelier-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}

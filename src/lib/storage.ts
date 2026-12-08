@@ -1,0 +1,85 @@
+import { promises as fs } from "fs";
+import path from "path";
+import {
+  BodyProfileSchema,
+  StyleProfileSchema,
+  WardrobeFileSchema,
+  type BodyProfile,
+  type Garment,
+  type StyleProfile,
+  type WardrobeFile,
+} from "./schema";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+
+async function readJson<T>(filename: string): Promise<T> {
+  const filePath = path.join(DATA_DIR, filename);
+  const raw = await fs.readFile(filePath, "utf-8");
+  return JSON.parse(raw) as T;
+}
+
+async function writeJson(filename: string, data: unknown): Promise<void> {
+  const filePath = path.join(DATA_DIR, filename);
+  await fs.writeFile(filePath, JSON.stringify(data, null, 2) + "\n", "utf-8");
+}
+
+export async function getWardrobe(): Promise<WardrobeFile> {
+  const data = await readJson<unknown>("wardrobe.json");
+  return WardrobeFileSchema.parse(data);
+}
+
+export async function saveWardrobe(wardrobe: WardrobeFile): Promise<WardrobeFile> {
+  const parsed = WardrobeFileSchema.parse(wardrobe);
+  await writeJson("wardrobe.json", parsed);
+  return parsed;
+}
+
+export async function addGarment(garment: Garment): Promise<WardrobeFile> {
+  const wardrobe = await getWardrobe();
+  const next: WardrobeFile = {
+    meta: {
+      ...wardrobe.meta,
+      lastUpdated: new Date().toISOString().slice(0, 10),
+    },
+    garments: [garment, ...wardrobe.garments],
+  };
+  return saveWardrobe(next);
+}
+
+export async function getStyleProfile(): Promise<StyleProfile> {
+  const data = await readJson<unknown>("style-profile.json");
+  return StyleProfileSchema.parse(data);
+}
+
+export async function saveStyleProfile(profile: StyleProfile): Promise<StyleProfile> {
+  const parsed = StyleProfileSchema.parse(profile);
+  await writeJson("style-profile.json", parsed);
+  return parsed;
+}
+
+export async function getBodyProfile(): Promise<BodyProfile> {
+  const data = await readJson<unknown>("body-profile.json");
+  return BodyProfileSchema.parse(data);
+}
+
+export async function saveBodyProfile(profile: BodyProfile): Promise<BodyProfile> {
+  const parsed = BodyProfileSchema.parse(profile);
+  await writeJson("body-profile.json", parsed);
+  return parsed;
+}
+
+export interface DriveConfig {
+  rootFolderId: string;
+  folders: {
+    inbox: string;
+    catalog: string;
+    tryonAvatar: string;
+    shoppingCandidates: string;
+  };
+  calibratedAvatarFileId: string;
+  lastSyncedAt: string | null;
+}
+
+export async function getDriveConfig(): Promise<DriveConfig> {
+  return readJson<DriveConfig>("drive-config.json");
+}
