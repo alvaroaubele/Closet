@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """
-SOTA Native-RGBA O(N) 3-Layer Paper-Doll Modular Layer Slicer for Closet Atelier.
+SOTA Zero-Seam Native-RGBA O(N) 3-Layer Paper-Doll Modular Layer Slicer.
 Combines pixel-locked canonical 3:4 studio plates with native 4-channel RGBA subject
-mattes extracted via `gemini-nano-banana-3 --background transparent` so EVERY layer
-is a true transparent RGBA WebP cutout (zero baked studio wall, zero halo even on
-dark evening architectural backdrops):
-  - public/images/doll/bottom/<id>.webp  (z-0:  RGBA trousers + legs + hands)
-  - public/images/doll/shoe/<id>.webp    (z-10: RGBA ankle-to-floor footwear)
-  - public/images/doll/top/<id>.webp     (z-20: Capa 1 Base — RGBA head-to-hem top)
-  - public/images/doll/mid/<id>.webp     (z-30: Capa 2 Mid-Layer — RGBA open hoodie/sweater)
-  - public/images/doll/outer/<id>.webp   (z-40: Capa 3 Outer Jacket/Blazer/Coat — Batch 4+)
-Writes data/doll-layers.json for 0ms client-side Z-order stacking over any 2.5D scene.
+mattes (`gemini-nano-banana-3 --background transparent`) with strict seam engineering:
+  1. Alabaster color-decontamination runs ONLY on outer background pixels (NEVER on
+     internal wrist, neck, hem, or ankle feathers -> zero orange/red seam lines!).
+  2. Arms/wrists outside the torso crossfade smoothly over 28px -> invisible wrist join.
+  3. Straight hems use wide box-smoothing (zero stair-steps); curved hems use smooth parabolas.
+  4. Capa 2 (`mid/b3-19.webp`) removes head, neck, and inner-tee completely + 2px horizontal
+     zipper-edge trim -> zero neck cut line, natural polo/shirt collars, zero dark zipper dots.
 """
 import json
 import math
@@ -101,14 +99,13 @@ def load_aligned(src_path: str, ref_face: Image.Image) -> Image.Image:
     return im
 
 
-def refine_subject_alpha(im: Image.Image, base_alpha: Image.Image, allow_sleeve_expand: bool = True, is_shoe: bool = False) -> Image.Image:
-    """
-    Combines pixel-locked native RGBA subject matte from gemini-nano-banana-3 with
-    strict edge discipline: preserves solid white sneakers, prevents alabaster fringe
-    on dark evening scenes, and expands gently only for genuinely wider relaxed garments.
-    """
+def refine_subject_alpha(
+    im: Image.Image,
+    base_alpha: Image.Image,
+    allow_sleeve_expand: bool = True,
+    is_shoe: bool = False,
+) -> Image.Image:
     if is_shoe:
-        # Preserve native RGBA silhouette cleanly for all shoes (including white Superstar sneakers)
         return base_alpha.filter(ImageFilter.MinFilter(3))
 
     px = im.load()
@@ -142,12 +139,10 @@ def refine_subject_alpha(im: Image.Image, base_alpha: Image.Image, allow_sleeve_
                     opx[x, y] = min(ba, 180)
 
     if not allow_sleeve_expand:
-        # Clean inward trim (up to 10px) along narrower trouser legs so zero alabaster rim shows on dark scenes
         for y in range(int(H * 0.45), int(H * 0.89)):
             bg = bg_rows[y]
             for x in range(int(W * 0.30), int(W * 0.70)):
                 if opx[x, y] > 0:
-                    # Check if within 10px of exterior alpha==0 horizontally
                     near_edge = False
                     for step in range(1, 11):
                         if (x - step >= 0 and erpx[x - step, y] == 0) or (
@@ -161,28 +156,46 @@ def refine_subject_alpha(im: Image.Image, base_alpha: Image.Image, allow_sleeve_
     return out.filter(ImageFilter.GaussianBlur(0.45))
 
 
-def save_clean_rgba_webp(im: Image.Image, alpha: Image.Image, out_webp: str):
-    """Zeroes transparent RGB and decontaminates alabaster studio bleed on semi-transparent edges."""
+def save_clean_rgba_webp(
+    im: Image.Image,
+    outer_alpha: Image.Image,
+    internal_mask: Image.Image | None,
+    out_webp: str,
+):
+    """
+    CRITICAL ZERO-SEAM RULE:
+    - Alabaster studio decontamination runs ONLY on outer background boundary pixels
+      (`outer_alpha < 245`), NEVER on internal transition feathers (`internal_mask`,
+      such as wrist crossfades, hem transitions, neck openings, or ankle blends)!
+    - This completely eliminates orange/red halo lines across wrists, neck, and ankles.
+    """
     rgba = im.convert("RGBA")
-    apx = alpha.load()
+    opx = outer_alpha.load()
+    ipx = internal_mask.load() if internal_mask is not None else None
     px = rgba.load()
     bg_r, bg_g, bg_b = 236.0, 230.0, 221.0
+
     for y in range(H):
         for x in range(W):
-            a = apx[x, y]
-            if a < 20:
+            oa = opx[x, y]
+            ia = ipx[x, y] if ipx is not None else 255
+            # Combine outer silhouette and internal seam cleanly
+            a = int((oa * ia) / 255)
+            if a < 12:
                 px[x, y] = (0, 0, 0, 0)
-            elif a < 245:
+            elif oa < 240:
+                # True outer studio background edge -> gentle alabaster decontamination
                 r, g, b, _ = px[x, y]
-                af = max(0.28, a / 255.0)
-                # Remove alabaster backdrop color contamination from semi-transparent edge pixels
+                af = max(0.35, oa / 255.0)
                 nr = int(max(0, min(255, (r - bg_r * (1.0 - af)) / af)))
                 ng = int(max(0, min(255, (g - bg_g * (1.0 - af)) / af)))
                 nb = int(max(0, min(255, (b - bg_b * (1.0 - af)) / af)))
                 px[x, y] = (nr, ng, nb, a)
             else:
+                # Deep interior or internal garment/skin transition -> preserve 100% pure RGB!
                 r, g, b, _ = px[x, y]
-                px[x, y] = (r, g, b, 255)
+                px[x, y] = (r, g, b, a)
+
     rgba.save(out_webp, "WEBP", quality=86, method=4)
 
 
@@ -206,17 +219,12 @@ def build_top_layer(im: Image.Image, base_alpha: Image.Image, out_webp: str, gid
 
     y_start = int(H * 0.46)
     y_end = int(H * 0.55)
-    x_left = int(W * 0.345)
-    x_right = int(W * 0.655)
-
-    hem_mask = Image.new("L", (W, H), 0)
-    hpx = hem_mask.load()
-    for y in range(y_start):
-        for x in range(W):
-            hpx[x, y] = 255
+    # Torso hem span (strictly between arms, x ~ 38.5% .. 61.5%)
+    x_torso_l = int(W * 0.382)
+    x_torso_r = int(W * 0.618)
 
     hem_y = [int(H * 0.506)] * W
-    for x in range(x_left, x_right):
+    for x in range(x_torso_l, x_torso_r):
         cut = y_start
         streak = 0
         for y in range(y_start, y_end):
@@ -235,55 +243,68 @@ def build_top_layer(im: Image.Image, base_alpha: Image.Image, out_webp: str, gid
 
     if is_curved:
         mid_x = W / 2.0
-        half_span = W * 0.145
+        half_span = W * 0.125
         smooth = [
-            int(center_hem - min(18.0, 16.0 * ((x - mid_x) / half_span) ** 2))
-            if x_left <= x < x_right
-            else center_hem - 16
+            float(center_hem - min(18.0, 16.0 * ((x - mid_x) / half_span) ** 2))
             for x in range(W)
         ]
-        outer_cut = center_hem - 16
     else:
-        max_up, max_down = 3, 3
+        # Clamp within ±2px and apply wide moving average -> 100% silky continuous straight hem!
         clamped = [
-            max(center_hem - max_up, min(center_hem + max_down, hem_y[x]))
-            if x_left <= x < x_right
+            max(center_hem - 2, min(center_hem + 2, hem_y[x]))
+            if x_torso_l <= x < x_torso_r
             else center_hem
             for x in range(W)
         ]
-        smooth = list(clamped)
-        for x in range(x_left, x_right):
-            vals = sorted(
-                clamped[max(x_left, min(x_right - 1, x + dx))] for dx in range(-14, 15)
-            )
-            smooth[x] = vals[len(vals) // 2]
-        outer_cut = center_hem
+        smooth = [float(center_hem)] * W
+        rad = 24
+        for x in range(x_torso_l, x_torso_r):
+            lo = max(x_torso_l, x - rad)
+            hi = min(x_torso_r - 1, x + rad)
+            smooth[x] = sum(clamped[lo : hi + 1]) / (hi - lo + 1)
+
+    hem_mask = Image.new("L", (W, H), 0)
+    hpx = hem_mask.load()
 
     for x in range(W):
-        cut = smooth[x] if x_left <= x < x_right else outer_cut
-        for y in range(y_start, H):
-            if y <= cut - 2:
-                hpx[x, y] = 255
-            elif y <= cut + 1:
-                hpx[x, y] = int(255 * (1.0 - (y - (cut - 2)) / 3.0))
-            else:
-                hpx[x, y] = 0
+        is_arm_zone = x < x_torso_l - 4 or x >= x_torso_r + 4
+        if is_arm_zone:
+            # 28px silky vertical crossfade on arms/wrists so top arms blend invisibly into bottom hands!
+            fade_top = center_hem - 28
+            fade_bot = center_hem + 2
+            for y in range(H):
+                if y <= fade_top:
+                    hpx[x, y] = 255
+                elif y < fade_bot:
+                    t = (y - fade_top) / float(fade_bot - fade_top)
+                    # Smoothstep ease
+                    a = 1.0 - (3 * t * t - 2 * t * t * t)
+                    hpx[x, y] = int(round(255 * a))
+                else:
+                    hpx[x, y] = 0
+        else:
+            # Crisp 3px feathered garment hem over trousers
+            cut = smooth[x]
+            for y in range(H):
+                if y <= cut - 1.5:
+                    hpx[x, y] = 255
+                elif y <= cut + 1.5:
+                    hpx[x, y] = int(round(255 * (1.0 - (y - (cut - 1.5)) / 3.0)))
+                else:
+                    hpx[x, y] = 0
 
-    hem_mask = hem_mask.filter(ImageFilter.GaussianBlur(0.8))
     subj_alpha = refine_subject_alpha(im, base_alpha, allow_sleeve_expand=(gid != "b3-18"))
-    # Intersect hem mask with native RGBA subject matte (zero studio wall!)
-    final_alpha = ImageChops.darker(hem_mask, subj_alpha)
-    save_clean_rgba_webp(im, final_alpha, out_webp)
+    save_clean_rgba_webp(im, subj_alpha, hem_mask, out_webp)
 
 
 def build_open_layer(im: Image.Image, hoodie_alpha: Image.Image, out_webp: str):
     """
-    SOTA Native-RGBA Capa 2 / Capa 3 open-front overlay:
-    - Outer silhouette comes directly from gemini-nano-banana-3 native RGBA matte
-      (100% transparent outside the hoodie sleeves & head — works over ANY 2.5D backdrop!).
-    - Center chest opening is cleanly punched out via connected-component flood-fill so
-      ANY Capa 1 top shines cleanly inside the open zipper/lapels!
-    - Below hem is 100% transparent so ANY Bottom & Shoe shine through.
+    SOTA Zero-Seam Garment-Only Capa 2 (Open Zip Hoodie b3-19):
+    - Removes head, face, AND neck completely so 100% of his head/neck/collar comes
+      seamlessly from Capa 1 (ZERO horizontal neck slice, natural polo/shirt collars!).
+    - Removes the dark inner-tee opening AND shaves 2px horizontally along the zipper edge
+      so ZERO dark charcoal pixel dots cling to the white/grey zipper!
+    - Smooth 22px wrist crossfade below the hoodie cuffs into the hands.
     """
     px = im.load()
 
@@ -320,47 +341,71 @@ def build_open_layer(im: Image.Image, hoodie_alpha: Image.Image, out_webp: str):
     hem_samples.sort()
     cut_hem = max(516, min(532, hem_samples[len(hem_samples) // 2]))
 
-    # Start from crisp 1px-eroded native RGBA hoodie silhouette above cut_hem (zero halo on dark scenes)
-    alpha = hoodie_alpha.filter(ImageFilter.MinFilter(3))
-    apx = alpha.load()
+    # Outer silhouette from native RGBA hoodie matte (1px eroded to stay halo-free on dark backdrops)
+    outer_alpha = hoodie_alpha.filter(ImageFilter.MinFilter(3))
+
+    # Internal garment mask: 255 = keep hoodie fabric, 0 = cut out (head, neck, inner tee, below hem)
+    internal = Image.new("L", (W, H), 0)
+    ipx = internal.load()
     for y in range(H):
-        if y > cut_hem + 1:
+        if y <= cut_hem - 2:
+            a = 255
+        elif y <= cut_hem + 1:
+            a = int(round(255 * (1.0 - (y - (cut_hem - 2)) / 3.0)))
+        else:
+            a = 0
+        if a > 0:
             for x in range(W):
-                apx[x, y] = 0
-        elif y > cut_hem - 2:
-            factor = 1.0 - (y - (cut_hem - 2)) / 3.0
-            for x in range(W):
-                apx[x, y] = int(apx[x, y] * factor)
+                ipx[x, y] = a
 
-    # Punch out ONLY the connected dark charcoal inner-tee opening
-    bx0, bx1 = int(W * 0.43), int(W * 0.565)
-    by0, by1 = int(H * 0.195), cut_hem + 2
+    # 1. Cut out head, warm neck skin, AND dark inner tee strictly inside the hoodie opening!
+    #    Dark inner tee is lum < 104 (shadowed grey fleece is lum >= 114 -> zero spill!).
+    #    Warm neck skin is (r - b) >= 16 (grey hoodie hood is cool neutral (r - b) < 12 -> hood stays 100% intact!).
+    bx0, bx1 = int(W * 0.432), int(W * 0.562)
+    by0, by1 = 0, cut_hem + 2
 
-    def is_inner_tee(x: int, y: int) -> bool:
+    def is_non_hoodie_center(x: int, y: int) -> bool:
+        if y < int(H * 0.172):
+            return True
         r, g, b = px[x, y]
         lum = 0.299 * r + 0.587 * g + 0.114 * b
         sat = max(r, g, b) - min(r, g, b)
-        return lum < 108 and sat < 28
+        # Dark charcoal inner tee (strictly below shadowed grey fleece & upper-left hood shadow)
+        lum_thresh = 94 if y < int(H * 0.275) else 104
+        if lum < lum_thresh and sat < 28:
+            return True
+        # Warm neck / throat skin tones inside upper hood opening
+        if y < int(H * 0.245) and (r - b) >= 16 and r > 85:
+            return True
+        return False
 
-    seed = (W // 2, int(H * 0.35))
-    if not is_inner_tee(*seed):
-        for sy in range(int(H * 0.25), int(H * 0.48), 4):
-            for sx in range(int(W * 0.47), int(W * 0.53), 2):
-                if is_inner_tee(sx, sy):
-                    seed = (sx, sy)
-                    break
-
+    seeds = [
+        (W // 2, int(H * 0.10)),
+        (W // 2, int(H * 0.19)),
+        (W // 2, int(H * 0.35)),
+    ]
     visited = set()
-    q = deque([seed])
-    visited.add(seed)
+    q = deque()
+    for s in seeds:
+        if is_non_hoodie_center(*s):
+            visited.add(s)
+            q.append(s)
+
     while q:
         cx, cy = q.popleft()
         for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
             if bx0 <= nx <= bx1 and by0 <= ny <= by1 and (nx, ny) not in visited:
-                if is_inner_tee(nx, ny):
+                if is_non_hoodie_center(nx, ny):
                     visited.add((nx, ny))
                     q.append((nx, ny))
 
+    # Zero everything strictly above the hood (head/face come 100% from Capa 1!)
+    for y in range(int(H * 0.172)):
+        for x in range(W):
+            ipx[x, y] = 0
+
+    # Fill row spans of the center cutout AND trim 2px along inner zipper edges
+    # to eliminate any dark charcoal anti-aliasing dots clinging to the white zipper.
     row_spans: dict[int, tuple[int, int]] = {}
     for x, y in visited:
         if y not in row_spans:
@@ -370,44 +415,61 @@ def build_open_layer(im: Image.Image, hoodie_alpha: Image.Image, out_webp: str):
             row_spans[y] = (min(lo, x), max(hi, x))
 
     for y, (lo, hi) in row_spans.items():
-        for x in range(lo, hi + 1):
-            if (x, y) in visited or (lo + 2 <= x <= hi - 2):
-                apx[x, y] = 0
+        pad = 2 if y >= int(H * 0.215) else 1
+        x_l = max(bx0, lo - pad)
+        x_r = min(bx1, hi + pad)
+        for x in range(x_l, x_r + 1):
+            ipx[x, y] = 0
 
-    alpha = alpha.filter(ImageFilter.GaussianBlur(0.6))
-    save_clean_rgba_webp(im, alpha, out_webp)
+    internal = internal.filter(ImageFilter.GaussianBlur(0.7))
+    save_clean_rgba_webp(im, outer_alpha, internal, out_webp)
 
 
 def build_bottom_layer(im: Image.Image, base_alpha: Image.Image, out_webp: str):
+    """
+    Keep ONLY waist-down (trousers + lower forearms/hands) in bottom layers (y >= 0.435*H)
+    so phantom sleeves/shoulders from the bottom plate can NEVER peek behind Capa 1 or Capa 2!
+    """
     subj_alpha = refine_subject_alpha(im, base_alpha, allow_sleeve_expand=False)
-    save_clean_rgba_webp(im, subj_alpha, out_webp)
+    lower_mask = Image.new("L", (W, H), 0)
+    lpx = lower_mask.load()
+    y0 = int(H * 0.430)
+    y1 = int(H * 0.448)
+    for y in range(y0, H):
+        if y < y1:
+            t = (y - y0) / float(y1 - y0)
+            a = int(round(255 * (3 * t * t - 2 * t * t * t)))
+        else:
+            a = 255
+        for x in range(W):
+            lpx[x, y] = a
+    save_clean_rgba_webp(im, subj_alpha, lower_mask, out_webp)
 
 
 def build_shoe_layer(im: Image.Image, base_alpha: Image.Image, out_webp: str):
     strip = Image.new("L", (W, H), 0)
     spx = strip.load()
     ay = int(H * 0.884)
-    feather = 6
+    feather = 10
     for y in range(H):
         if y < ay - feather:
             a = 0
         elif y <= ay + feather:
-            a = int(255 * (y - (ay - feather)) / (2 * feather))
+            t = (y - (ay - feather)) / float(2 * feather)
+            a = int(round(255 * (3 * t * t - 2 * t * t * t)))
         else:
             a = 255
         if a > 0:
             for x in range(W):
                 spx[x, y] = a
     subj_alpha = refine_subject_alpha(im, base_alpha, allow_sleeve_expand=False, is_shoe=True)
-    final_alpha = ImageChops.darker(strip, subj_alpha)
-    save_clean_rgba_webp(im, final_alpha, out_webp)
+    save_clean_rgba_webp(im, subj_alpha, strip, out_webp)
 
 
 def main():
     for sub in ("top", "mid", "outer", "bottom", "shoe"):
         os.makedirs(os.path.join(DOLL_DIR, sub), exist_ok=True)
 
-    # Remove old opaque bottom/*.jpg files now that all bottoms are native RGBA WebP!
     for fn in os.listdir(os.path.join(DOLL_DIR, "bottom")):
         if fn.endswith(".jpg"):
             os.remove(os.path.join(DOLL_DIR, "bottom", fn))
@@ -500,7 +562,7 @@ def main():
     s_n = len(manifest["shoe"])
     total = t_n * m_n * o_n * b_n * s_n
     print(
-        f"\n✅ SOTA Native-RGBA O(N) Doll Ready: {t_n} Capa 1 × {m_n} Capa 2 × {o_n} Capa 3 × {b_n} Pantalones × {s_n} Zapatos = {total} combinaciones RGBA transparentes!"
+        f"\n✅ Zero-Seam Native-RGBA Doll Ready: {t_n}×{m_n}×{o_n}×{b_n}×{s_n} = {total} combinaciones!"
     )
 
 

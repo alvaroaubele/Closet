@@ -186,71 +186,166 @@ export function generateOutfits(
   const footwear = active.filter((g) => g.category === "footwear");
   const outerwear = active.filter((g) => g.category === "outerwear");
 
+  const preset = style.activePresetId;
+  const activeSeason = style.activeSeason;
+  const targetFormality = 1 + (style.sliders.formality / 100) * 4; // 1..5 scale
+  const wantsLayering =
+    preset === "functional-layering" ||
+    preset === "urban-contemporary" ||
+    activeSeason === "autumn" ||
+    activeSeason === "winter";
+
   const outfits: OutfitCombination[] = [];
 
   for (const top of tops) {
     for (const bottom of bottoms) {
       const tb = scoreGarmentPair(top, bottom, style);
-      if (!tb || tb.score < 62) continue;
+      if (!tb || tb.score < 58) continue;
 
-      const bestShoe = footwear
+      // Score all compatible shoes and keep top 1-2 depending on style variety
+      const rankedShoes = footwear
         .map((shoe) => {
           const sb = scoreGarmentPair(shoe, bottom, style);
           const st = scoreGarmentPair(shoe, top, style);
-          const avg = sb && st ? (sb.score + st.score) / 2 : 0;
+          if (!sb || !st) return { shoe, avg: 0 };
+          let avg = (sb.score + st.score) / 2;
+          // Style-preset footwear affinity
+          if (preset === "modern-tailoring" && shoe.formality >= 4) avg += 9;
+          if (preset === "urban-contemporary" && shoe.subcategory === "sneakers") avg += 8;
+          if (preset === "smart-casual-minimal" && (shoe.subcategory === "boots" || shoe.subcategory === "loafers")) avg += 5;
           return { shoe, avg };
         })
-        .sort((x, y) => y.avg - x.avg)[0];
+        .filter((x) => x.avg >= 58)
+        .sort((x, y) => y.avg - x.avg);
 
-      const baseIds = bestShoe && bestShoe.avg >= 60
-        ? [top.id, bottom.id, bestShoe.shoe.id]
-        : [top.id, bottom.id];
+      const bestShoe = rankedShoes[0];
+      if (!bestShoe) continue;
 
-      const baseScore = bestShoe && bestShoe.avg >= 60
-        ? Math.round((tb.score + bestShoe.avg) / 2)
-        : tb.score;
+      const baseIds = [top.id, bottom.id, bestShoe.shoe.id];
+      const avgFormality = (top.formality + bottom.formality + bestShoe.shoe.formality) / 3;
 
-      const avgFormality = (top.formality + bottom.formality) / 2;
+      // Style & season calibration bonus
+      let styleAdj = 0;
+      const formGap = Math.abs(avgFormality - targetFormality);
+      styleAdj += Math.round((1.5 - formGap) * 4);
+
+      if (activeSeason !== "all") {
+        const allMatchSeason = [top, bottom, bestShoe.shoe].every((g) =>
+          g.seasons.includes(activeSeason)
+        );
+        styleAdj += allMatchSeason ? 7 : -12;
+      }
+
+      if (preset === "modern-tailoring") {
+        if (top.subcategory === "shirt" || top.subcategory === "polo") styleAdj += 7;
+        if (bottom.formality >= 3 && bestShoe.shoe.formality >= 4) styleAdj += 5;
+      } else if (preset === "urban-contemporary") {
+        if (top.pattern === "striped" || top.colorFamily === "warm" || bottom.subcategory === "linen-trousers") {
+          styleAdj += 6;
+        }
+      } else if (preset === "smart-casual-minimal") {
+        if (top.pattern === "solid" || top.pattern === "textured") styleAdj += 5;
+      }
+
+      const baseScore = Math.min(
+        99,
+        Math.max(50, Math.round((tb.score + bestShoe.avg) / 2 + styleAdj))
+      );
+
+      const isEvening =
+        (bottom.colorFamily === "dark_neutral" || top.colorFamily === "dark_neutral") &&
+        avgFormality >= 3.0;
+      const isSummerLinen =
+        bottom.subcategory === "linen-trousers" || bestShoe.shoe.subcategory === "loafers";
+
       const occasion =
         avgFormality >= 3.5
-          ? "Smart-Casual Elevado / Oficina"
+          ? "Oficina / Tailoring"
+          : isEvening
+          ? "Cena / Noche Smart-Casual"
+          : isSummerLinen
+          ? "Terraza / Verano Limpio"
           : avgFormality >= 2.5
           ? "Smart-Casual Diario"
-          : "Casual Limpio / Fin de Semana";
+          : "Fin de Semana Urbano";
+
+      const styleTitlePrefix =
+        avgFormality >= 3.5
+          ? "Look Pulido"
+          : isEvening
+          ? "Noche Sobria"
+          : isSummerLinen
+          ? "Verano Editorial"
+          : "Cápsula Minimal";
 
       outfits.push({
         id: `outfit-${baseIds.join("-")}`,
-        title: `${top.subcategory === "shirt" ? "Look Pulido" : "Base Minimal"} · ${top.primaryColor} & ${bottom.primaryColor}`,
+        title: `${styleTitlePrefix} · ${top.primaryColor} & ${bottom.primaryColor}`,
         garmentIds: baseIds,
         score: baseScore,
         occasion,
-        rationale: tb.reasons.join(" · "),
+        rationale: `${tb.reasons[0] ?? "Armonía equilibrada"} · ${bestShoe.shoe.name} cierra la proporción para 1.88 m.`,
       });
 
-      // Add layered variant with compatible outerwear
+      // Proactive Capa 1 + Capa 2 layered proposals (hoodie/mid-layer over Capa 1)
       for (const layer of outerwear) {
         const lt = scoreGarmentPair(layer, top, style);
         const lb = scoreGarmentPair(layer, bottom, style);
-        if (lt && lb && lt.score >= 65 && lb.score >= 65) {
-          const layerScore = Math.round((baseScore + lt.score + lb.score) / 3);
-          const layerIds = [...baseIds, layer.id];
+        if (!lt || !lb) continue;
+
+        // Avoid layering casual fleece hoodie over formal button-down in Modern Tailoring
+        if (preset === "modern-tailoring" && layer.subcategory === "hoodie") continue;
+        // Prefer layering hoodie over tees / polos / clean casual bases
+        if (layer.subcategory === "hoodie" && top.subcategory === "shirt") continue;
+
+        let layerScore = Math.round((baseScore + lt.score + lb.score) / 3);
+        if (wantsLayering) layerScore += 10;
+        if (activeSeason === "autumn" || activeSeason === "winter") layerScore += 6;
+        if (bestShoe.shoe.subcategory === "sneakers" || bestShoe.shoe.subcategory === "boots") {
+          layerScore += 4;
+        }
+        layerScore = Math.min(98, Math.max(55, layerScore));
+
+        if (layerScore >= 64) {
+          const layerIds = [top.id, layer.id, bottom.id, bestShoe.shoe.id];
           outfits.push({
             id: `outfit-${layerIds.join("-")}`,
-            title: `Capas · ${layer.primaryColor} sobre ${top.primaryColor}`,
+            title: `Capas 1+2 · ${layer.primaryColor} sobre ${top.primaryColor}`,
             garmentIds: layerIds,
             score: layerScore,
             occasion:
               layer.formality >= 3
-                ? "Smart-Casual con Estructura"
-                : "Capas Urbanas",
-            rationale: `${layer.name} aporta estructura y verticalidad para 1.88 m.`,
+                ? "Smart-Casual con Capas"
+                : "Capas Urbanas / Viaje",
+            rationale: `${layer.name} abierto sobre ${top.name} crea verticalidad y relieve para 1.88 m.`,
           });
         }
       }
     }
   }
 
-  return outfits.sort((a, b) => b.score - a.score).slice(0, 16);
+  // Diversified selection: avoid repeating the same top/bottom too many times at the top
+  const sorted = outfits.sort((a, b) => b.score - a.score);
+  const picked: OutfitCombination[] = [];
+  const topCounts = new Map<string, number>();
+  const bottomCounts = new Map<string, number>();
+  const seen = new Set<string>();
+
+  for (const o of sorted) {
+    if (seen.has(o.id)) continue;
+    const tId = o.garmentIds[0];
+    const bId = o.garmentIds.find((id) => bottoms.some((b) => b.id === id)) ?? "";
+    const tc = topCounts.get(tId) ?? 0;
+    const bc = bottomCounts.get(bId) ?? 0;
+    if (tc >= 3 || bc >= 4) continue;
+    picked.push(o);
+    seen.add(o.id);
+    topCounts.set(tId, tc + 1);
+    if (bId) bottomCounts.set(bId, bc + 1);
+    if (picked.length >= 24) break;
+  }
+
+  return picked;
 }
 
 export function getOutfitsForGarment(

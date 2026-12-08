@@ -36,6 +36,7 @@ import {
 } from "@/lib/compatibility";
 import type { DollLayersManifest, DriveConfig, TryOnLook } from "@/lib/storage";
 import { CompatibilityGraph } from "./CompatibilityGraph";
+import { ProactiveStylistFeed } from "./ProactiveStylistFeed";
 import { ShoppingCriticPanel } from "./ShoppingCriticPanel";
 import { TryOnPanel } from "./TryOnPanel";
 import { StyleCalibrator } from "./StyleCalibrator";
@@ -433,6 +434,39 @@ export function ClosetApp({
                 </div>
               </div>
             )}
+
+            {/* Proactive Style-Driven Visual Outfit Proposals */}
+            <ProactiveStylistFeed
+              style={style}
+              garments={wardrobe.garments}
+              outfits={outfits}
+              dollLayers={initialState.dollLayers}
+              onSelectStylePreset={async (presetId) => {
+                const preset = style.presets.find((p) => p.id === presetId);
+                if (!preset) return;
+                const next: StyleProfile = {
+                  ...style,
+                  activePresetId: preset.id,
+                  sliders: { ...preset.sliders },
+                };
+                setStyle(next);
+                await fetch("/api/style", {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(next),
+                });
+              }}
+              onSelectSeason={async (season) => {
+                const next: StyleProfile = { ...style, activeSeason: season };
+                setStyle(next);
+                await fetch("/api/style", {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(next),
+                });
+              }}
+              onTryOutfit={jumpToTryOnCombo}
+            />
 
             {/* Category Filter Header */}
             <div className="flex flex-wrap items-end justify-between gap-4">

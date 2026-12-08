@@ -49,6 +49,7 @@ function statusSortRank(status: Garment["status"]): number {
 export function TryOnPanel({
   body,
   garments,
+  outfits,
   tryOnLooks,
   dollLayers,
   style,
@@ -636,6 +637,80 @@ export function TryOnPanel({
                   Azar
                 </button>
               </div>
+
+              {/* Proactive Style-Driven 1-Click Outfit Proposals */}
+              {outfits.length > 0 && (
+                <div className="bg-[#F6F3EC] border border-[#E5DFD5] rounded-sm p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 font-technical text-[10px] uppercase tracking-[0.16em] text-[#455240]">
+                      <Sparkles className="w-3 h-3" />
+                      Propuestas para tu estilo:{" "}
+                      {style.presets.find((p) => p.id === style.activePresetId)?.name ??
+                        "Smart-Casual"}
+                    </p>
+                    <span className="font-technical text-[9px] text-[#6B655D]">
+                      1 toque para vestir
+                    </span>
+                  </div>
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {outfits.slice(0, 8).map((o) => {
+                      const items = o.garmentIds
+                        .map((id) => garmentMap.get(id))
+                        .filter((g): g is Garment => Boolean(g));
+                      const t = items.find((g) => getUpperBodyLayer(g) === 1);
+                      const m = items.find((g) => getUpperBodyLayer(g) === 2);
+                      const out = items.find((g) => getUpperBodyLayer(g) === 3);
+                      const b = items.find((g) => g.category === "bottom");
+                      const s = items.find((g) => g.category === "footwear");
+                      const isCurrent =
+                        (t?.id ?? "") === pickedTopId &&
+                        (m?.id ?? "") === pickedMidId &&
+                        (out?.id ?? "") === pickedOuterId &&
+                        (b?.id ?? "") === pickedBottomId &&
+                        (s?.id ?? "") === pickedShoeId;
+                      return (
+                        <button
+                          key={o.id}
+                          type="button"
+                          onClick={() => {
+                            if (t) setPickedTopId(t.id);
+                            setPickedMidId(m?.id ?? "");
+                            setPickedOuterId(out?.id ?? "");
+                            if (b) setPickedBottomId(b.id);
+                            if (s) setPickedShoeId(s.id);
+                            setPhotoError(null);
+                          }}
+                          className={`w-44 shrink-0 text-left p-2 rounded-sm border transition-all ${
+                            isCurrent
+                              ? "bg-[#141311] text-[#F6F3EC] border-[#141311]"
+                              : "bg-[#FDFCFA] text-[#141311] border-[#DDD7CD] hover:border-[#141311]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 mb-0.5">
+                            <span className="font-technical text-[9px] uppercase opacity-75 truncate">
+                              {o.occasion}
+                            </span>
+                            <span
+                              className={`font-technical text-[10px] font-semibold shrink-0 ${
+                                isCurrent ? "text-[#C9CEB6]" : "text-[#455240]"
+                              }`}
+                            >
+                              {o.score}%
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-medium truncate">
+                            {o.title}
+                          </p>
+                          <p className="font-technical text-[9px] opacity-70 truncate mt-0.5">
+                            {m ? "Capas 1+2 · " : ""}
+                            {s?.primaryColor ?? ""}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* 1. Capa 1 · Base */}
               <div>

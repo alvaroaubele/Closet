@@ -384,7 +384,7 @@ export function PaperDollStudio({
               draggable={false}
               className="absolute inset-0 z-30 w-full h-full object-contain object-center"
               style={{
-                clipPath: hasOverLayer ? "inset(0 37% 0 37%)" : undefined,
+                clipPath: hasOverLayer ? "inset(0 39.5% 0 39.5%)" : undefined,
                 filter: activeEnv.isDark
                   ? "brightness(0.92) contrast(1.03)"
                   : undefined,

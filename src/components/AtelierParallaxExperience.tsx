@@ -745,7 +745,7 @@ export function AtelierParallaxExperience({
                   alt="Capa 1 seleccionada"
                   className="absolute inset-0 z-30 w-full h-full object-contain"
                   style={{
-                    clipPath: showMidLayer ? "inset(0 37% 0 37%)" : undefined,
+                    clipPath: showMidLayer ? "inset(0 39.5% 0 39.5%)" : undefined,
                   }}
                 />
               )}
