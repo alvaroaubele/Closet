@@ -5,6 +5,7 @@ import {
 } from "@/lib/compatibility";
 import {
   getBodyProfile,
+  getDollLayers,
   getDriveConfig,
   getStyleProfile,
   getTryOnLooks,
@@ -13,13 +14,15 @@ import {
 import { ClosetApp, type AppStatePayload } from "@/components/ClosetApp";
 
 export default async function HomePage() {
-  const [wardrobe, style, body, drive, tryOnLooks] = await Promise.all([
-    getWardrobe(),
-    getStyleProfile(),
-    getBodyProfile(),
-    getDriveConfig(),
-    getTryOnLooks(),
-  ]);
+  const [wardrobe, style, body, drive, tryOnLooks, dollLayers] =
+    await Promise.all([
+      getWardrobe(),
+      getStyleProfile(),
+      getBodyProfile(),
+      getDriveConfig(),
+      getTryOnLooks(),
+      getDollLayers(),
+    ]);
 
   const initialState: AppStatePayload = {
     wardrobe,
@@ -27,6 +30,7 @@ export default async function HomePage() {
     body,
     drive,
     tryOnLooks,
+    dollLayers,
     graph: buildCompatibilityGraph(wardrobe.garments, style),
     outfits: generateOutfits(wardrobe.garments, style),
     audit: buildWardrobeAudit(wardrobe.garments, style, body),

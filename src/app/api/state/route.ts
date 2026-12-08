@@ -6,6 +6,7 @@ import {
 } from "@/lib/compatibility";
 import {
   getBodyProfile,
+  getDollLayers,
   getDriveConfig,
   getStyleProfile,
   getTryOnLooks,
@@ -14,13 +15,15 @@ import {
 
 export async function GET() {
   try {
-    const [wardrobe, style, body, drive, tryOnLooks] = await Promise.all([
-      getWardrobe(),
-      getStyleProfile(),
-      getBodyProfile(),
-      getDriveConfig(),
-      getTryOnLooks(),
-    ]);
+    const [wardrobe, style, body, drive, tryOnLooks, dollLayers] =
+      await Promise.all([
+        getWardrobe(),
+        getStyleProfile(),
+        getBodyProfile(),
+        getDriveConfig(),
+        getTryOnLooks(),
+        getDollLayers(),
+      ]);
 
     const graph = buildCompatibilityGraph(wardrobe.garments, style);
     const outfits = generateOutfits(wardrobe.garments, style);
@@ -32,6 +35,7 @@ export async function GET() {
       body,
       drive,
       tryOnLooks,
+      dollLayers,
       graph,
       outfits,
       audit,

@@ -20,7 +20,7 @@ import type {
   OutfitCombination,
   StyleProfile,
 } from "@/lib/schema";
-import type { TryOnLook } from "@/lib/storage";
+import type { DollLayersManifest, TryOnLook } from "@/lib/storage";
 import { PaperDollStudio } from "./PaperDollStudio";
 
 interface TryOnPanelProps {
@@ -28,6 +28,7 @@ interface TryOnPanelProps {
   garments: Garment[];
   outfits: OutfitCombination[];
   tryOnLooks: TryOnLook[];
+  dollLayers: DollLayersManifest;
   style: StyleProfile;
   initialCustomIds?: string[] | null;
   onBodySaved: (updated: BodyProfile) => Promise<void>;
@@ -41,6 +42,7 @@ export function TryOnPanel({
   body,
   garments,
   tryOnLooks,
+  dollLayers,
   style,
   initialCustomIds,
   onBodySaved,
@@ -64,20 +66,43 @@ export function TryOnPanel({
   const [generatingPhoto, setGeneratingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
-  // Mix & Match custom builder state
+  // Mix & Match custom builder state (prioritize garments with modular O(N) doll layers first!)
   const tops = useMemo(
-    () => garments.filter((g) => g.category === "top" && g.status !== "archived"),
-    [garments]
+    () =>
+      garments
+        .filter(
+          (g) =>
+            (g.category === "top" || g.category === "outerwear") &&
+            g.status !== "archived"
+        )
+        .sort(
+          (a, b) =>
+            Number(Boolean(dollLayers.top[b.id])) -
+            Number(Boolean(dollLayers.top[a.id]))
+        ),
+    [garments, dollLayers.top]
   );
   const bottoms = useMemo(
     () =>
-      garments.filter((g) => g.category === "bottom" && g.status !== "archived"),
-    [garments]
+      garments
+        .filter((g) => g.category === "bottom" && g.status !== "archived")
+        .sort(
+          (a, b) =>
+            Number(Boolean(dollLayers.bottom[b.id])) -
+            Number(Boolean(dollLayers.bottom[a.id]))
+        ),
+    [garments, dollLayers.bottom]
   );
   const shoes = useMemo(
     () =>
-      garments.filter((g) => g.category === "footwear" && g.status !== "archived"),
-    [garments]
+      garments
+        .filter((g) => g.category === "footwear" && g.status !== "archived")
+        .sort(
+          (a, b) =>
+            Number(Boolean(dollLayers.shoe[b.id])) -
+            Number(Boolean(dollLayers.shoe[a.id]))
+        ),
+    [garments, dollLayers.shoe]
   );
 
   const [pickedTopId, setPickedTopId] = useState<string>(() => {
@@ -354,13 +379,14 @@ export function TryOnPanel({
               </button>
             </div>
 
-            {/* Lens A: Verified Studio Photos or Real Garment Composition */}
+            {/* Lens A: O(N) Paper-Doll Modular Studio (588+ photographic combos in 0ms) */}
             {viewerLens === "3d" && (
               <PaperDollStudio
                 top={pickedTop}
                 bottom={pickedBottom}
                 shoe={pickedShoe}
                 tryOnLooks={tryOnLooks}
+                dollLayers={dollLayers}
                 heightCm={body.heightCm}
                 weightKg={currentWeight}
               />

@@ -120,3 +120,17 @@ export async function getTryOnLooks(): Promise<TryOnLook[]> {
   }
 }
 
+export interface DollLayersManifest {
+  top: Record<string, string>;
+  bottom: Record<string, string>;
+  shoe: Record<string, string>;
+}
+
+export async function getDollLayers(): Promise<DollLayersManifest> {
+  try {
+    return await readJson<DollLayersManifest>("doll-layers.json");
+  } catch {
+    return { top: {}, bottom: {}, shoe: {} };
+  }
+}
+

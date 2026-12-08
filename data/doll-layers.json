@@ -1,0 +1,34 @@
+{
+  "top": {
+    "b1-08": "/images/doll/top/b1-08.webp",
+    "b1-05": "/images/doll/top/b1-05.webp",
+    "b1-06": "/images/doll/top/b1-06.webp",
+    "b1-04": "/images/doll/top/b1-04.webp",
+    "b3-03": "/images/doll/top/b3-03.webp",
+    "b3-07": "/images/doll/top/b3-07.webp",
+    "b3-08": "/images/doll/top/b3-08.webp",
+    "b3-09": "/images/doll/top/b3-09.webp",
+    "b3-10": "/images/doll/top/b3-10.webp",
+    "b3-14": "/images/doll/top/b3-14.webp",
+    "b3-16": "/images/doll/top/b3-16.webp",
+    "b3-19": "/images/doll/top/b3-19.webp"
+  },
+  "bottom": {
+    "b1-10": "/images/doll/bottom/b1-10.jpg",
+    "b1-09": "/images/doll/bottom/b1-09.jpg",
+    "b3-02": "/images/doll/bottom/b3-02.jpg",
+    "b3-05": "/images/doll/bottom/b3-05.jpg",
+    "b3-04": "/images/doll/bottom/b3-04.jpg",
+    "b3-06": "/images/doll/bottom/b3-06.jpg",
+    "b3-11": "/images/doll/bottom/b3-11.jpg"
+  },
+  "shoe": {
+    "b2-01": "/images/doll/shoe/b2-01.webp",
+    "b2-02": "/images/doll/shoe/b2-02.webp",
+    "b2-03": "/images/doll/shoe/b2-03.webp",
+    "b2-04": "/images/doll/shoe/b2-04.webp",
+    "b2-05": "/images/doll/shoe/b2-05.webp",
+    "b2-06": "/images/doll/shoe/b2-06.webp",
+    "b2-07": "/images/doll/shoe/b2-07.webp"
+  }
+}
