@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   Shirt,
@@ -16,6 +17,7 @@ import {
   RotateCw,
   Sparkles,
   Camera,
+  Layers,
 } from "lucide-react";
 import type {
   BodyProfile,
@@ -71,11 +73,33 @@ const CATEGORY_LABELS: Record<string, string> = {
   accessory: "Ropa Int.",
 };
 
-export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
+function parseInitialTab(tab?: string): TabKey {
+  if (
+    tab === "wardrobe" ||
+    tab === "tryon" ||
+    tab === "graph" ||
+    tab === "critic" ||
+    tab === "audit" ||
+    tab === "style"
+  ) {
+    return tab;
+  }
+  return "wardrobe";
+}
+
+export function ClosetApp({
+  initialState,
+  initialTab,
+}: {
+  initialState: AppStatePayload;
+  initialTab?: string;
+}) {
   const [wardrobe, setWardrobe] = useState<WardrobeFile>(initialState.wardrobe);
   const [style, setStyle] = useState<StyleProfile>(initialState.style);
   const [body, setBody] = useState<BodyProfile>(initialState.body);
-  const [activeTab, setActiveTab] = useState<TabKey>("wardrobe");
+  const [activeTab, setActiveTab] = useState<TabKey>(() =>
+    parseInitialTab(initialTab)
+  );
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
   const [inspectedGarmentId, setInspectedGarmentId] = useState<string | null>(null);
@@ -250,14 +274,23 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
             })}
           </nav>
 
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] text-xs font-medium rounded-sm whitespace-nowrap transition-colors shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Prenda</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/atelier"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FDFCFA] hover:bg-[#EFECE5] text-[#141311] border border-[#D8D1C5] text-xs font-medium rounded-sm whitespace-nowrap transition-colors"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Atelier 2.5D</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] text-xs font-medium rounded-sm whitespace-nowrap transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Prenda</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -266,19 +299,55 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
         {/* TAB 1: EDITORIAL HERO + WARDROBE INVENTORY */}
         {activeTab === "wardrobe" && (
           <section className="space-y-8">
-            {/* Editorial Atelier Hero */}
+            {/* Editorial Atelier Hero (Native-RGBA Full-Body on 4K Travertine Stage) */}
             {heroLook && (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 bg-[#FDFCFA] border border-[#E3DDD3] rounded-sm p-5 sm:p-7 items-center">
                 <div className="md:col-span-4 lg:col-span-3">
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm border border-[#E5DFD5] bg-[#F4F1EB]">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-sm border border-[#E5DFD5] bg-[#EAE4DA]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={heroLook.imagePath}
-                      alt={heroLook.title}
-                      className="w-full h-full object-cover object-top"
+                      src="/images/parallax/s2-scene-3840.webp"
+                      alt="Atelier Mediterráneo"
+                      className="absolute inset-0 z-0 w-full h-full object-cover"
+                      style={{ objectPosition: "64% 50%" }}
                     />
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[10px] uppercase tracking-wider rounded-sm">
-                      Look 360°
+                    <div
+                      className="absolute left-1/2 -translate-x-1/2 z-[5]"
+                      style={{
+                        bottom: "3.4%",
+                        width: "34%",
+                        height: "4.4%",
+                        background:
+                          "radial-gradient(ellipse at center, rgba(28,24,20,0.34) 0%, rgba(28,24,20,0) 76%)",
+                        filter: "blur(3px)",
+                      }}
+                    />
+                    {initialState.dollLayers.bottom["b1-10"] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={initialState.dollLayers.bottom["b1-10"]}
+                        alt="Chino Arena"
+                        className="absolute inset-0 z-10 w-full h-full object-contain object-center"
+                      />
+                    )}
+                    {initialState.dollLayers.shoe["b2-01"] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={initialState.dollLayers.shoe["b2-01"]}
+                        alt="Botín Chukka"
+                        className="absolute inset-0 z-20 w-full h-full object-contain object-center"
+                      />
+                    )}
+                    {initialState.dollLayers.top["b1-08"] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={initialState.dollLayers.top["b1-08"]}
+                        alt="Polera Negra"
+                        className="absolute inset-0 z-30 w-full h-full object-contain object-center"
+                      />
+                    )}
+                    <span className="absolute top-2.5 left-2.5 z-40 px-2 py-0.5 bg-[#141311]/85 text-[#F6F3EC] font-technical text-[10px] uppercase tracking-wider rounded-sm">
+                      RGBA 2.5D
                     </span>
                   </div>
                 </div>
@@ -292,10 +361,9 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                       Tu Armario Cápsula Vivo
                     </h2>
                     <p className="text-sm text-[#6B655D] mt-2 max-w-2xl leading-relaxed">
-                      {wardrobe.garments.length} piezas reales catalogadas (Tandas 1 y 2
-                      incluyendo tus 7 pares de calzado 46 EU). Toca cualquier prenda para
-                      ver las combinaciones exactas donde brilla, o prueba tus propios
-                      outfits en el estudio 360°.
+                      {wardrobe.garments.length} piezas reales catalogadas (Tandas 1 a 3
+                      incluyendo tus 7 pares 46 EU y sistema de 3 capas con transparencia RGBA nativa).
+                      Recorre el lookbook 2.5D en 4K o arma tus 1.960 combinaciones en vivo.
                     </p>
                   </div>
 
@@ -310,10 +378,10 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                     </div>
                     <div>
                       <p className="font-technical text-[10px] uppercase text-[#6B655D]">
-                        Combinaciones
+                        Combos RGBA
                       </p>
                       <p className="font-editorial text-2xl sm:text-3xl font-semibold">
-                        {outfits.length}
+                        1.960
                       </p>
                     </div>
                     <div>
@@ -336,8 +404,15 @@ export function ClosetApp({ initialState }: { initialState: AppStatePayload }) {
                       className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#141311] hover:bg-[#2F2C28] text-[#F6F3EC] text-xs font-medium rounded-sm transition-colors"
                     >
                       <RotateCw className="w-3.5 h-3.5" />
-                      Abrir Try-On 360° & Armador
+                      Abrir Probador SOTA (3 Capas)
                     </button>
+                    <Link
+                      href="/atelier"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#455240] hover:bg-[#364132] text-[#F6F3EC] text-xs font-medium rounded-sm transition-colors"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      Experiencia Lookbook 2.5D 4K →
+                    </Link>
                     <button
                       type="button"
                       onClick={() => setActiveTab("critic")}

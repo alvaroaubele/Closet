@@ -13,8 +13,12 @@ import {
 } from "@/lib/storage";
 import { ClosetApp, type AppStatePayload } from "@/components/ClosetApp";
 
-export default async function HomePage() {
-  const [wardrobe, style, body, drive, tryOnLooks, dollLayers] =
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const [wardrobe, style, body, drive, tryOnLooks, dollLayers, resolvedParams] =
     await Promise.all([
       getWardrobe(),
       getStyleProfile(),
@@ -22,6 +26,7 @@ export default async function HomePage() {
       getDriveConfig(),
       getTryOnLooks(),
       getDollLayers(),
+      searchParams ?? Promise.resolve({} as { tab?: string }),
     ]);
 
   const initialState: AppStatePayload = {
@@ -37,5 +42,5 @@ export default async function HomePage() {
     hasGeminiKey: Boolean(process.env.GEMINI_API_KEY),
   };
 
-  return <ClosetApp initialState={initialState} />;
+  return <ClosetApp initialState={initialState} initialTab={resolvedParams.tab} />;
 }
